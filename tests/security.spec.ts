@@ -60,6 +60,7 @@ test("duplicates, replays, bots and bad input are refused", async () => {
   const me = await account(), s = await space(me.c), v = crypto.randomUUID();
   const a = await leave(s.slug, { p_visitor: v, p_message: "Same words" }); expect(a.error).toBeNull();
   expect((await leave(s.slug, { p_visitor: v })).error?.hint).toBe("limit");
+  expect((await anon().rpc("start_gift", { p_slug: s.slug, p_visitor: v })).error?.hint).toBe("limit");
   expect((await leave(s.slug, { p_message: " same   WORDS " })).error?.hint).toBe("duplicate");
   const again = { p_slug: s.slug, p_ticket: a.ticket, p_visitor: crypto.randomUUID(), p_message: "x", p_appearance: look, p_from: "B" };
   expect((await anon().rpc("leave_gift", again)).error?.hint).toBe("duplicate");

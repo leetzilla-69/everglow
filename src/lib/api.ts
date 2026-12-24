@@ -45,7 +45,7 @@ export const api = {
     if (!r.ok) throw new ApiError("That isn’t the passcode. Check with whoever sent you the link.", "wrong");
     store.set(PASS(slug), r.access!);
   },
-  startGift: (slug: string) => call<string>("start_gift", { p_slug: slug, p_access: access(slug) }),
+  startGift: (slug: string) => call<string>("start_gift", { p_slug: slug, p_access: access(slug), p_visitor: visitor() }),
   async leaveGift(g: { slug: string; ticket: string; from: string; message: string; anonymous: boolean; appearance: Appearance; image: Blob | null; website: string }) {
     let path: string | null = null;
     if (g.image) {

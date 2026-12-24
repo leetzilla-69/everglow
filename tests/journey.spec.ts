@@ -6,7 +6,7 @@ const SHOTS = process.env.SHOTS;
 const shot = async (p: Page, name: string) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png`, timeout: 90_000 }); };
 const phone = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 /** A refused second gift (400) and signing out of an account that was just deleted (403) are meant to fail. */
-const EXPECTED = /rpc\/leave_gift$|auth\/v1\/logout/;
+const EXPECTED = /rpc\/start_gift$|auth\/v1\/logout/;
 const watch = (p: Page, errors: string[]) => {
   p.on("pageerror", (e) => errors.push(`page: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !EXPECTED.test(m.location().url)) errors.push(`console: ${m.text()} ${m.location().url}`); });
@@ -59,7 +59,7 @@ test("the whole journey on a phone: make, share, leave gifts, wait, open, keep",
     await v.getByRole("button", { name: "Seal and leave it" }).click();
     await expect(v.getByRole("heading", { name: "It’s under the tree." })).toBeVisible({ timeout: 60_000 }); await v.waitForTimeout(2500); if (!i) await shot(v, "08-left");
     const keep = await v.getByRole("link", { name: "See it" }).getAttribute("href"); if (!i) test.info().annotations.push({ type: "keep", description: keep! });
-    if (!i) { await v.getByRole("button", { name: "Done" }).click(); await v.getByRole("button", { name: "Leave a gift" }).click(); await v.getByRole("button", { name: "Write the message" }).click(); await expect(v.getByLabel("Your message")).toHaveValue(""); await v.getByLabel("Your message").fill("Another"); await v.getByLabel("From", { exact: true }).fill("Ben"); await v.waitForTimeout(2600); await v.getByRole("button", { name: "Seal and leave it" }).click(); await expect(v.getByText("You’ve already left a gift here.")).toBeVisible(); }
+    if (!i) { await v.getByRole("button", { name: "Done" }).click(); await v.getByRole("button", { name: "Leave a gift" }).click(); await expect(v.getByText("You’ve already left a gift here.")).toBeVisible(); }
     await ctx.close();
   }
 
