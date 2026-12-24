@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useState } from "react";
 import {
   ENVIRONMENTS, FALLING, FLOORS, LABELS, LIGHT_PALETTES, LIGHT_PATTERNS, MUSIC, OBJECTS, ORNAMENTS, ORNAMENT_PALETTES, TINTS, TOPPERS, TREE_COLORS, TREE_SHAPES,
   designSchema, randomDesign, type Design,
@@ -32,6 +32,7 @@ function history(h: H, a: A): H {
   }
 }
 export const opts = <T extends string>(list: readonly T[]) => list.map((v) => [v, LABELS[v]] as const);
+const EMPTY: never[] = [];
 const DRAFT = "everglow-draft";
 type Tab = "about" | "tree" | "trim" | "place" | "music";
 export function Studio({ initialEvent, existing }: { initialEvent: EventId; existing?: OwnerSpace }) {
@@ -39,7 +40,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
   const [event, setEvent] = useState<EventId>(existing?.event ?? initialEvent);
   const ev = EVENTS[event], isTree = event === "christmas";
   const [h, dispatch] = useReducer(history, { past: [], now: existing?.design ?? ev.design, next: [], tag: "" });
-  const d = h.now;
+  const d = h.now, shown = useDeferredValue(d); // Sliders stay smooth while the tree rebuilds.
   const [tab, setTab] = useState<Tab>(existing ? (isTree ? "tree" : "trim") : "about");
   const [name, setName] = useState(existing?.recipientName ?? ""), [greeting, setGreeting] = useState(existing?.greeting ?? ev.greeting);
   const [forOther, setForOther] = useState(false), [zone, setZone] = useState(existing?.timezone ?? ""), [local, setLocal] = useState("");
@@ -92,7 +93,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
 
   return (
     <main className="fixed inset-0 overflow-hidden">
-      <Scene event={event} design={d} gifts={[]} inset={{ ...inset, top: 78 }} />
+      <Scene event={event} design={shown} gifts={EMPTY} inset={{ ...inset, top: 78 }} />
       <TopBar className="min-[900px]:right-[26.5rem]" left={<Link to={existing ? `/my/space/?id=${existing.id}` : "/"} className="icon-btn" aria-label="Back"><Icon name="back" /></Link>}>
         <button className="icon-btn" aria-label="Undo" disabled={!h.past.length} onClick={() => dispatch({ type: "undo" })}><Icon name="undo" /></button>
         <button className="icon-btn" aria-label="Redo" disabled={!h.next.length} onClick={() => dispatch({ type: "redo" })}><Icon name="redo" /></button>

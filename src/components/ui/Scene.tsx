@@ -8,7 +8,9 @@ import { Icon } from "./icons";
 const Stage = lazy(() => import("@/components/scene/Stage"));
 
 function hasWebGL() {
-  try { return Boolean(document.createElement("canvas").getContext("webgl2")); } catch { return false; }
+  // A browser without graphics acceleration would draw this on the processor, a few frames a second. It gets the picture.
+  const strict = !("__everglowStep" in globalThis);
+  try { return Boolean(document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: strict })); } catch { return false; }
 }
 class Guard extends Component<{ children: React.ReactNode; onFail: () => void }, { bad: boolean }> {
   state = { bad: false };

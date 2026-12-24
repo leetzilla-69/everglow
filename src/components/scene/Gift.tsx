@@ -72,8 +72,8 @@ export type Held = {
 
 /** Always in the scene at zero intensity: adding a light later would recompile every material mid-animation. */
 export const handLights = () => once("hand", () => {
-  const front = new THREE.PointLight("#fff0dc", 0, 7, 1.4), inner = new THREE.PointLight("#ffc98a", 0, 5);
-  return { front, inner, group: new THREE.Group().add(front, inner) };
+  const light = new THREE.PointLight("#fff0dc", 0, 7, 1.4);
+  return { light, group: new THREE.Group().add(light) };
 });
 
 /** Slow frames must not skip through an animation. Tests on software renderers raise this. */
@@ -98,7 +98,7 @@ export function HeldGift({ held, event, onSettled, onOpened }: { held: Held; eve
     return g;
   }, []);
   useEffect(() => () => sparkGeo.dispose(), [sparkGeo]);
-  useEffect(() => () => { handLights().front.intensity = 0; handLights().inner.intensity = 0; }, []);
+  useEffect(() => () => { handLights().light.intensity = 0; }, []);
   useEffect(() => { s.current.pop = 1; }, [shape, ribbon, wrap]);
 
   useEffect(() => {
@@ -192,9 +192,10 @@ export function HeldGift({ held, event, onSettled, onOpened }: { held: Held; eve
     if (glow.current) { glow.current.visible = shine > 0.001; (glow.current.material as THREE.MeshBasicMaterial).opacity = shine; }
     if (halo.current) { halo.current.visible = shine > 0.001; halo.current.material.opacity = shine * 0.85; halo.current.scale.setScalar(1.4 + shine * 2.6 + Math.sin(clock.elapsedTime * 2) * 0.08); }
     const L = handLights(), front = held.phase === "place" ? 0 : 1;
-    L.inner.position.copy(g.position).addScaledVector(tmp.up, (parts.glowY + 0.35) * g.scale.x); L.inner.intensity = shine * 9;
-    L.front.position.copy(g.position).lerp(cam.position, 0.55).addScaledVector(tmp.up, 0.9); L.front.position.x -= 0.7;
-    L.front.intensity = THREE.MathUtils.damp(L.front.intensity, front * 9, 4, dt);
+    // Starts beside the viewer, then sinks into the box as the lid comes off.
+    L.light.position.copy(g.position).lerp(cam.position, 0.55 * (1 - shine)).addScaledVector(tmp.up, lerp(0.9, (parts.glowY + 0.35) * g.scale.x, shine)); L.light.position.x -= 0.7 * (1 - shine);
+    L.light.color.setRGB(1, lerp(0.87, 0.6, shine), lerp(0.72, 0.26, shine));
+    L.light.intensity = THREE.MathUtils.damp(L.light.intensity, front * 9, 4, dt);
     if (sparks.current) {
       const t = o - 1.75;
       sparks.current.visible = t > 0;

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Design } from "@/lib/design";
 import { Fairy } from "./Fairy";
-import { GOLDEN, glowTexture, lerp, once, rng } from "./util";
+import { GOLDEN, glowTexture, lerp, once, quality, rng } from "./util";
 
 type Shape = Design["tree"]["shape"];
 export const treeHeight = (h: number) => 2.7 + h * 1.5;
@@ -23,11 +23,11 @@ function radiusAt(shape: Shape, t: number, a: number) {
 /** A twig with needles; thousands of these make the tree. */
 const sprig = () => once("sprig", () => {
   const r = rng(3), pos: number[] = [], nor: number[] = [], col: number[] = [];
-  const N = 46, L = 0.34;
+  const N = 28, L = 0.34;
   for (let i = 0; i < N; i++) {
     const t = i / N, a = i * GOLDEN, len = 0.115 * (1 - t * 0.55) * (0.8 + r() * 0.4), y = t * L;
     const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), dir = out.clone().multiplyScalar(0.8).setY(0.75).normalize();
-    const side = new THREE.Vector3().crossVectors(dir, out).normalize().multiplyScalar(0.0085);
+    const side = new THREE.Vector3().crossVectors(dir, out).normalize().multiplyScalar(0.0125);
     const b = new THREE.Vector3(0, y, 0), tip = b.clone().addScaledVector(dir, len);
     for (const [p, c] of [[b.clone().add(side), 0.42], [b.clone().sub(side), 0.42], [tip, 1.12]] as const) {
       pos.push(p.x, p.y, p.z); nor.push(out.x * 0.75, 0.65, out.z * 0.75); col.push(c, c, c * 0.94);
@@ -41,7 +41,7 @@ const sprig = () => once("sprig", () => {
 });
 
 const needleMaterial = () => once("needles", () => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide, envMapIntensity: 0.55 });
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: "#0b1712" });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aSnow;")
       .replace("#include <color_vertex>", `#include <color_vertex>
@@ -76,7 +76,7 @@ export function buildTree(shape: Shape, height: number, density: number) {
       const R = Math.max(0.09, radiusAt(shape, t, a) * (0.86 + r() * 0.24));
       const y = y0 + t * (H - y0), rise = lerp(-0.16, 0.75, t ** 1.4);
       const along = (k: number) => new THREE.Vector3(Math.cos(a) * R * k, y + rise * R * k - 0.13 * R * Math.sin(k * 2.2) + k ** 3 * 0.07, Math.sin(a) * R * k);
-      const steps = Math.max(2, Math.round(R * 8.5));
+      const steps = Math.max(2, Math.round(R * 7.5));
       for (let s = 0; s <= steps; s++) {
         const k = lerp(R > 0.5 ? 0.3 : 0.05, 0.94, s / steps), p = along(k), n = along(Math.min(1.05, k + 0.06)).sub(p).normalize();
         const sides = s === steps ? [0, 0.55, -0.55] : [0.85, -0.85];
@@ -93,6 +93,8 @@ export function buildTree(shape: Shape, height: number, density: number) {
       d.set(Math.cos(i * GOLDEN) * 0.3, 1, Math.sin(i * GOLDEN) * 0.3).normalize(); q.setFromUnitVectors(up, d);
       mats.push(new THREE.Matrix4().compose(new THREE.Vector3(0, H - 0.34 + i * 0.012, 0), q.clone(), new THREE.Vector3(0.75, 0.9, 0.75))); depth.push(1); jitter.push(r());
     }
+    // Shuffled together, so drawing fewer twigs thins the tree evenly.
+    for (let i = mats.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); for (const a of [mats, depth, jitter] as unknown[][]) [a[i], a[j]] = [a[j], a[i]]; }
     const surface = (t: number, a: number, k: number) => {
       const R = radiusAt(shape, t, a) * k, rise = lerp(-0.16, 0.75, t ** 1.4);
       return new THREE.Vector3(Math.cos(a) * R, y0 + t * (H - y0) + rise * R * 0.9, Math.sin(a) * R);
@@ -214,7 +216,6 @@ function Topper({ kind, y }: { kind: Design["topper"]; y: number }) {
       <sprite position={[0, 0.15, 0]} scale={kind === "bow" ? 0.001 : 1.7}>
         <spriteMaterial map={glowTexture()} color={kind === "snowflake" ? "#9fcaff" : "#ffb765"} opacity={0.5} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </sprite>
-      <pointLight position={[0, 0.2, 0.5]} intensity={1.4} distance={3} color={kind === "snowflake" ? "#a9d0ff" : "#ffc27d"} />
     </group>
   );
 }
@@ -223,6 +224,7 @@ export function Tree({ design }: { design: Design }) {
   const { shape, height, density, color } = design.tree;
   const tree = useMemo(() => buildTree(shape, Math.round(height * 20) / 20, Math.round(density * 10) / 10), [shape, height, density]);
   const mesh = useRef<THREE.InstancedMesh>(null);
+  useFrame(() => { if (mesh.current) mesh.current.count = Math.round(tree.mats.length * quality.twigs); });
   const geo = useMemo(() => {
     const g = sprig().clone();
     g.setAttribute("aSnow", new THREE.InstancedBufferAttribute(new Float32Array(tree.mats.length), 1));
@@ -266,8 +268,8 @@ export function Tree({ design }: { design: Design }) {
       </mesh>
       <Ornaments o={design.ornaments} tree={tree} />
       <Fairy points={bulbs} lights={design.lights} size={1.3} />
-      {on && [0.5, 2.6, 4.7].map((a, i) => (
-        <pointLight key={a} position={[Math.cos(a) * 1.7, 0.9 + i * 0.75, Math.sin(a) * 1.7]} color={design.lights.colors[i % design.lights.colors.length] ?? warm} intensity={1.5 * design.lights.amount} distance={3.2} />
+      {on && [0.7, 3.6].map((a, i) => (
+        <pointLight key={a} position={[Math.cos(a) * 1.7, 0.9 + i * 0.75, Math.sin(a) * 1.7]} color={design.lights.colors[i % design.lights.colors.length] ?? warm} intensity={2.2 * design.lights.amount} distance={3.6} />
       ))}
       <Topper kind={design.topper} y={tree.H} />
     </group>

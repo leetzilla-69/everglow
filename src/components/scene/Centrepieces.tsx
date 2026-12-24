@@ -126,7 +126,7 @@ function Cake({ design }: P) {
       <group ref={balloons}>
         {[[-1.75, 2.7, -0.9], [-2.15, 3.15, -1.2], [-1.45, 3.3, -1.3], [1.75, 2.85, -0.9], [2.15, 3.3, -1.2], [1.4, 3.4, -1.3]].map(([x, y, z], i) => (
           <group key={i}><group position={[x, y, z]}>
-            <mesh scale={[1, 1.2, 1]} castShadow><sphereGeometry args={[0.33, 28, 22]} /><meshPhysicalMaterial color={cols[i % cols.length]} roughness={0.12} metalness={i % 3 === 0 ? 0.8 : 0} clearcoat={1} envMapIntensity={1.4} /></mesh>
+            <mesh scale={[1, 1.2, 1]}><sphereGeometry args={[0.33, 28, 22]} /><meshPhysicalMaterial color={cols[i % cols.length]} roughness={0.12} metalness={i % 3 === 0 ? 0.8 : 0} clearcoat={1} envMapIntensity={1.4} /></mesh>
             <mesh position={[0, -0.42, 0]}><coneGeometry args={[0.04, 0.06, 8]} /><meshStandardMaterial color={cols[i % cols.length]} /></mesh>
             <mesh position={[0, -(y + 0.42) / 2 - 0.2, 0]}><cylinderGeometry args={[0.004, 0.004, y - 0.4, 4]} /><meshBasicMaterial color="#cbbfa8" /></mesh>
           </group></group>
@@ -294,7 +294,7 @@ function Trunk({ design }: P) {
       </group>
       {([[-0.3, 0.62, 0.2, 0], [0.36, 0.42, -0.25, 1], [1.02, 0.55, 0.3, 2], [-1.0, 0.45, -0.3, 3]] as const).map(([x, y, r, i]) => <mesh key={i} position={[x, y, 0.681 + (Math.abs(x) > 0.6 && Math.abs(x) < 0.8 ? 0.02 : 0)]} rotation={[0, 0, r]}><planeGeometry args={[0.34, 0.34]} /><meshStandardMaterial map={sticker(i)} transparent roughness={0.8} /></mesh>)}
       <Fairy points={bulbs} lights={design.lights} size={0.7} />
-      <group ref={planes}>{[0, 1, 2].map((i) => <mesh key={i} geometry={paper} castShadow><meshStandardMaterial color="#f4efe4" side={THREE.DoubleSide} roughness={0.9} flatShading /></mesh>)}</group>
+      <group ref={planes}>{[0, 1, 2].map((i) => <mesh key={i} geometry={paper}><meshStandardMaterial color="#f4efe4" side={THREE.DoubleSide} roughness={0.9} flatShading /></mesh>)}</group>
       <pointLight position={[0, 1.7, 0.2]} color="#ffb765" intensity={9} distance={5} />
     </group>
   );

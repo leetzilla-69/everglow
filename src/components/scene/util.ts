@@ -10,6 +10,9 @@ export function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** Share of the tree's twigs to draw. Lowered on devices that can't keep up. */
+export const quality = { twigs: 1 };
+
 export const lerp = THREE.MathUtils.lerp;
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };

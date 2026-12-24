@@ -63,7 +63,8 @@
   .field::placeholder { color: #7886a8; }
   select.field option { background: var(--color-ink); }
 
-  .sheet { background: linear-gradient(180deg, rgb(15 24 56 / 0.97), rgb(7 12 30 / 0.985)); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  /* No backdrop blur: over a moving canvas it is recomputed on every frame. */
+  .sheet { background: linear-gradient(180deg, #0f1838, #070c1e); }
   .no-bar { scrollbar-width: none; }
   .no-bar::-webkit-scrollbar { display: none; }
   .legible { text-shadow: 0 1px 18px rgb(3 5 13 / 0.75), 0 0 3px rgb(3 5 13 / 0.5); }

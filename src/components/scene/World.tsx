@@ -30,7 +30,7 @@ function Sky({ design }: { design: Design }) {
       float h(vec3 p){ p = fract(p*.3183+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
         return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y), mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y), f.z); }
-      float fbm(vec3 p){ return n(p)*.5+n(p*2.1)*.27+n(p*4.3)*.15+n(p*8.7)*.08; }
+      float fbm(vec3 p){ return n(p)*.54+n(p*2.1)*.29+n(p*4.3)*.17; }
       void main(){
         vec3 v = normalize(d); float y = clamp(v.y,0.,1.);
         vec3 c = mix(low, mid, smoothstep(0.,.3,y)); c = mix(c, top, smoothstep(.22,.85,y));
@@ -124,7 +124,6 @@ function Hearth() {
         <mesh><planeGeometry args={[1.9, 2.9]} /><meshBasicMaterial map={night} toneMapped={false} /></mesh>
         {[[0, 1.48, 2.1, 0.14], [0, -1.48, 2.3, 0.2], [0, 0, 1.9, 0.06]].map(([x, y, w, h], i) => <mesh key={i} position={[x, y, 0.04]}><boxGeometry args={[w, h, 0.12]} /><meshStandardMaterial color="#e5dbc6" roughness={0.6} /></mesh>)}
         {[[-0.98, 0.12], [0.98, 0.12], [0, 0.06]].map(([x, w]) => <mesh key={x} position={[x, 0, 0.04]}><boxGeometry args={[w, 3, 0.12]} /><meshStandardMaterial color="#e5dbc6" roughness={0.6} /></mesh>)}
-        <pointLight position={[0, 0, 1.4]} color="#6f95d8" intensity={5} distance={6} />
       </group>
     </group>
   );
@@ -163,7 +162,9 @@ function Floor({ design }: { design: Design }) {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floor === "snow" ? -0.9 : -0.05, 0]} renderOrder={-7}><circleGeometry args={[58, 48]} /><meshBasicMaterial color={shade(low, floor === "snow" ? -0.25 : -0.7)} fog={false} /></mesh>
       <mesh key={floor} geometry={geo} receiveShadow renderOrder={-6}>
-        <meshPhysicalMaterial {...mat} map={map} alphaMap={floor === "snow" ? null : fade} transparent={floor !== "snow"} sheen={floor === "velvet" ? 0.45 : 0} sheenColor={shade(design.tint, 0.2)} sheenRoughness={0.4} envMapIntensity={floor === "marble" ? 1.1 : 0.35} />
+        {floor === "snow" ? <meshLambertMaterial color={mat.color} />
+          : floor === "velvet" ? <meshPhysicalMaterial {...mat} alphaMap={fade} transparent sheen={0.45} sheenColor={shade(design.tint, 0.2)} sheenRoughness={0.4} envMapIntensity={0.35} />
+          : <meshStandardMaterial {...mat} map={map} alphaMap={fade} transparent envMapIntensity={floor === "marble" ? 1.1 : 0.35} />}
       </mesh>
       {floor === "velvet" && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}><ringGeometry args={[3.55, 3.66, 90]} /><meshStandardMaterial color="#c9973f" metalness={0.8} roughness={0.35} /></mesh>}
     </group>
@@ -208,6 +209,11 @@ function Falling({ design }: { design: Design }) {
   return <mesh geometry={geo} material={mat} frustumCulled={false} renderOrder={4} />;
 }
 
+/** Warm light on the ground. A real light would be charged to every pixel in the scene. */
+const FloorGlow = ({ size }: { size: number }) => (
+  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} scale={size}><planeGeometry /><meshBasicMaterial map={glowTexture()} color="#ff9440" opacity={0.55} transparent depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
+);
+
 function Objects({ list }: { list: Design["objects"] }) {
   const train = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -228,13 +234,13 @@ function Objects({ list }: { list: Design["objects"] }) {
           <mesh position={[0, 0.86, 0]}><torusGeometry args={[0.07, 0.012, 8, 20]} />{iron}</mesh>
           <mesh position={[0, 0.17, 0]}><cylinderGeometry args={[0.075, 0.075, 0.22, 20]} /><meshStandardMaterial color="#f5e6c8" emissive="#ff9a3c" emissiveIntensity={0.35} /></mesh>
           <Flames points={[new THREE.Vector3(0, 0.29, 0)]} size={0.2} />
-          <pointLight position={[0, 0.45, 0.1]} color="#ff9a45" intensity={2.6} distance={2.6} />
+          <FloorGlow size={2.6} />
         </group>
       ))}
       {has("candles") && [0, 1].map((i) => <group key={i} position={spot(i, 2.95, i ? 0.12 : -0.12)}>
         {[[0, 0.52, 0], [0.2, 0.34, 0.1], [-0.13, 0.24, 0.19]].map(([x, h, z], k) => <mesh key={k} position={[x, h / 2, z]} castShadow><cylinderGeometry args={[0.085, 0.09, h, 22]} /><meshPhysicalMaterial color="#f3e7cf" roughness={0.55} emissive="#ffb066" emissiveIntensity={0.12} /></mesh>)}
         <Flames points={[new THREE.Vector3(0, 0.53, 0), new THREE.Vector3(0.2, 0.35, 0.1), new THREE.Vector3(-0.13, 0.25, 0.19)]} />
-        <pointLight position={[0, 0.8, 0.2]} color="#ffa654" intensity={2} distance={2.6} />
+        <FloorGlow size={2.4} />
       </group>)}
       {has("snowman") && <group position={spot(1, 3.3, 0.18)} rotation={[0, 0.7, 0]}>
         {[[0.42, 0.36], [0.31, 0.93], [0.22, 1.36]].map(([r, y]) => <mesh key={y} position={[0, y, 0]} castShadow receiveShadow><sphereGeometry args={[r, 32, 24]} /><meshStandardMaterial color="#eef4ff" roughness={0.9} /></mesh>)}
@@ -260,15 +266,14 @@ function Objects({ list }: { list: Design["objects"] }) {
         {[1, -1].map((k) => <mesh key={k} position={[0, 0.85, k * 0.21]} rotation={[k * 0.85, 0, 0]} castShadow><boxGeometry args={[1.06, 0.07, 0.66]} /><meshStandardMaterial color="#eaf1fb" roughness={0.95} /></mesh>)}
         <mesh position={[0.25, 1.08, 0]}><boxGeometry args={[0.12, 0.3, 0.12]} /><meshStandardMaterial color="#4a2c22" /></mesh>
         {[-0.24, 0.24].map((x) => <mesh key={x} position={[x, 0.38, -0.356]} rotation={[0, Math.PI, 0]}><planeGeometry args={[0.18, 0.22]} /><meshBasicMaterial color="#ffc777" toneMapped={false} /></mesh>)}
-        <pointLight position={[0, 0.4, -0.8]} color="#ffb35c" intensity={1.4} distance={2} />
       </group>)}
       {has("train") && <group>
         {[3.86, 4.04].map((r) => <mesh key={r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}><ringGeometry args={[r, r + 0.022, 120]} /><meshStandardMaterial color="#b9bec8" metalness={0.9} roughness={0.3} side={THREE.DoubleSide} /></mesh>)}
         {track.map((a) => <mesh key={a} position={[Math.cos(a) * 3.96, 0.018, Math.sin(a) * 3.96]} rotation={[0, -a, 0]}><boxGeometry args={[0.32, 0.03, 0.06]} /><meshStandardMaterial color="#5b3a22" roughness={0.9} /></mesh>)}
         <group ref={train}>
           {["#9c1a2d", "#1f5540", "#d2a24a", "#22397a"].map((c, i) => <group key={c}>
-            <mesh position={[0, i ? 0.16 : 0.2, 0]} castShadow><boxGeometry args={i ? [0.26, 0.2, 0.44] : [0.26, 0.28, 0.46]} /><meshPhysicalMaterial color={c} roughness={0.3} clearcoat={0.8} /></mesh>
-            {i === 0 && <><mesh position={[0, 0.4, 0.13]}><boxGeometry args={[0.28, 0.14, 0.2]} /><meshPhysicalMaterial color="#1d1f27" roughness={0.3} /></mesh><mesh position={[0, 0.42, -0.14]}><cylinderGeometry args={[0.055, 0.035, 0.18, 14]} /><meshStandardMaterial color="#1d1f27" /></mesh><pointLight position={[0, 0.2, -0.5]} color="#ffd9a0" intensity={0.8} distance={1.4} /></>}
+            <mesh position={[0, i ? 0.16 : 0.2, 0]}><boxGeometry args={i ? [0.26, 0.2, 0.44] : [0.26, 0.28, 0.46]} /><meshPhysicalMaterial color={c} roughness={0.3} clearcoat={0.8} /></mesh>
+            {i === 0 && <><mesh position={[0, 0.4, 0.13]}><boxGeometry args={[0.28, 0.14, 0.2]} /><meshPhysicalMaterial color="#1d1f27" roughness={0.3} /></mesh><mesh position={[0, 0.42, -0.14]}><cylinderGeometry args={[0.055, 0.035, 0.18, 14]} /><meshStandardMaterial color="#1d1f27" /></mesh></>}
             {[-0.13, 0.13].flatMap((x) => [-0.13, 0.13].map((z) => <mesh key={`${x}${z}`} position={[x, 0.04, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.03, 16]} /><meshStandardMaterial color="#c9973f" metalness={0.8} roughness={0.35} /></mesh>))}
           </group>)}
         </group>
@@ -297,7 +302,7 @@ export function World({ design }: { design: Design }) {
       <Objects list={design.objects} />
       <hemisphereLight args={[inside ? "#ffd9b0" : c.low, inside ? "#1a0f08" : c.mid, inside ? 0.55 : 0.85]} />
       <directionalLight position={[-5, 6, -6]} color={inside ? "#ffb27a" : env === "dusk" ? "#ff9fae" : "#8fb4ff"} intensity={inside ? 0.4 : 1.5} />
-      <spotLight position={[3.6, 7.4, 6.4]} angle={0.42} penumbra={1} color="#ffe2bd" intensity={135} distance={22} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-radius={5} />
+      <spotLight position={[3.6, 7.4, 6.4]} angle={0.42} penumbra={1} color="#ffe2bd" intensity={135} distance={22} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-radius={5} />
     </>
   );
 }

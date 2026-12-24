@@ -1,6 +1,6 @@
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import type { Design } from "@/lib/design";
@@ -9,7 +9,7 @@ import type { StageGift } from "@/lib/types";
 import { Centrepiece, focusHeight } from "./Centrepieces";
 import { HeldGift, RestingGift, handLights, type Held } from "./Gift";
 import { World } from "./World";
-import { clamp01, reducedMotion, smooth } from "./util";
+import { clamp01, quality, reducedMotion, smooth } from "./util";
 
 export type StageProps = {
   event: EventId;
@@ -143,13 +143,30 @@ function Tools({ shutter, onReady }: Pick<StageProps, "shutter" | "onReady">) {
   return null;
 }
 
+/** Redraws the shadow map only when something that casts one has changed or is moving. */
+function Shadows({ stamp, moving }: { stamp: unknown; moving: boolean }) {
+  const { gl } = useThree(), left = useRef(0);
+  useEffect(() => { gl.shadowMap.autoUpdate = false; return () => { gl.shadowMap.autoUpdate = true; }; }, [gl]);
+  useEffect(() => { left.current = 20; }, [stamp, moving]);
+  useFrame(() => { if (moving || left.current > 0) { left.current--; gl.shadowMap.needsUpdate = true; } });
+  return null;
+}
+
+const same = (a: object = {}, b: object = {}) => { const x = a as Record<string, unknown>, y = b as Record<string, unknown>; return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => x[k] === y[k]); };
+/** Typing in a form or a ticking clock must not re-render the scene. Callbacks go through a ref, so they are always current. */
 export default function Stage(p: StageProps) {
+  const now = useRef(p);
+  useEffect(() => { now.current = p; });
+  const calls = useMemo(() => ({ onPick: (g: StageGift) => now.current.onPick?.(g), onSettled: () => now.current.onSettled?.(), onOpened: () => now.current.onOpened?.(), onReady: () => now.current.onReady?.() }), []);
+  return <View {...p} {...calls} onPick={p.onPick ? calls.onPick : undefined} />;
+}
+const View = memo(function View(p: StageProps) {
   const placing = p.held?.phase === "place";
-  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio, 1.75));
+  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio, 1.5));
   return (
     <Canvas shadows="percentage" dpr={dpr} camera={{ fov: FOV, near: 0.1, far: 140, position: [0, 3, 12] }} gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; }} style={{ touchAction: "pan-y" }}>
-      <Governor lower={() => setDpr((d) => Math.min(d, Math.max(1, d - 0.25)))} />
+      <Governor lower={() => { if (dpr <= 1) quality.twigs = 0.65; setDpr((d) => Math.min(d, Math.max(0.75, d - 0.25))); }} />
       <Rig event={p.event} design={p.design} inset={p.inset} held={p.held} />
       <Environment resolution={128} frames={1}>
         <color attach="background" args={["#0a0f1e"]} />
@@ -166,10 +183,11 @@ export default function Stage(p: StageProps) {
       <Dimmer on={Boolean(p.held) && !placing} />
       {p.held && <OnTop><HeldGift held={p.held} event={p.event} onSettled={p.onSettled} onOpened={p.onOpened} /></OnTop>}
       <Finale run={p.finale ?? 0} colors={[p.design.lights.colors[0], p.design.ornaments.colors[0]]} />
+      <Shadows stamp={p} moving={placing} />
       <Tools shutter={p.shutter} onReady={p.onReady} />
     </Canvas>
   );
-}
+}, (a, b) => a.event === b.event && a.design === b.design && a.gifts === b.gifts && a.finale === b.finale && Boolean(a.onPick) === Boolean(b.onPick) && same(a.inset, b.inset) && (a.held === b.held || (Boolean(a.held) === Boolean(b.held) && same(a.held ?? {}, b.held ?? {}))));
 
 /** Drops resolution a step at a time if the device can't hold a steady frame rate. */
 function Governor({ lower }: { lower: () => void }) {
@@ -177,7 +195,7 @@ function Governor({ lower }: { lower: () => void }) {
   useFrame((_, dt) => {
     const c = s.current; if (dt > 0.3) return;
     c.t += dt; c.n++;
-    if (c.t > 2.5) { if (c.n / c.t < 42) lower(); c.t = 0; c.n = 0; }
+    if (c.t > 1.5) { if (c.n / c.t < 48) lower(); c.t = 0; c.n = 0; }
   });
   return null;
 }
