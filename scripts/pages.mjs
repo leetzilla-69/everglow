@@ -22,7 +22,7 @@ const page = (route, { still, title = "Everglow: gifts that wait for the day", t
 };
 page("", { index: true, still: "christmas" });
 page("create/", { still: null, title: "Make a space on Everglow", index: true }); page("privacy/", { index: true });
-for (const r of ["my/", "my/edit/", "my/book/", "login/", "account/", "forgot/", "reset/"]) page(r);
+for (const r of ["my/", "my/edit/", "my/book/", "login/", "account/", "admin/", "forgot/", "reset/"]) page(r);
 page("my/space/", { still: null }); page("k/", { title: "Your gift on Everglow" }); page("claim/", { title: "Someone made this for you", text: "Friends have been leaving you gifts. This link makes them yours to open." });
 for (const [e, title] of Object.entries(EVENTS)) page(`t/${e}/`, { title, image: e, still: e });
 writeFileSync(`${dist}/404.html`, html.replace("<!--og-->", '<meta name="robots" content="noindex" />'));

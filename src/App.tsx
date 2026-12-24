@@ -17,11 +17,12 @@ const OwnerSpace = lazy(() => import("./pages/OwnerSpace"));
 const EditSpace = lazy(() => import("./pages/EditSpace"));
 const MemoryBook = lazy(() => import("./pages/MemoryBook"));
 const Account = lazy(() => import("./pages/Account"));
+const Admin = lazy(() => import("./pages/Admin"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Forgot = lazy(() => import("./pages/Password").then((m) => ({ default: m.Forgot })));
 const Reset = lazy(() => import("./pages/Password").then((m) => ({ default: m.Reset })));
 
-const TITLES: Record<string, string> = { "/": "Everglow: gifts that wait for the day", "/create": "Make a space · Everglow", "/my": "My spaces · Everglow", "/my/book": "Memory book · Everglow", "/login": "Sign in · Everglow", "/account": "Account · Everglow", "/privacy": "Privacy · Everglow", "/k": "Your gift · Everglow", "/claim": "Made for you · Everglow" };
+const TITLES: Record<string, string> = { "/": "Everglow: gifts that wait for the day", "/create": "Make a space · Everglow", "/my": "My spaces · Everglow", "/my/book": "Memory book · Everglow", "/login": "Sign in · Everglow", "/account": "Account · Everglow", "/admin": "Manage the site · Everglow", "/privacy": "Privacy · Everglow", "/k": "Your gift · Everglow", "/claim": "Made for you · Everglow" };
 function Titles() {
   const { pathname } = useLocation();
   useEffect(() => { const t = TITLES[pathname.replace(/(.)\/$/, "$1")]; if (t) document.title = t; scrollTo(0, 0); }, [pathname]);
@@ -51,6 +52,7 @@ export default function App() {
               <Route path="/my/edit" element={<Private><EditSpace /></Private>} />
               <Route path="/my/book" element={<Private><MemoryBook /></Private>} />
               <Route path="/account" element={<Private><Account /></Private>} />
+              <Route path="/admin" element={<Private><Admin /></Private>} />
               <Route path="*" element={<Notice title="There’s no page here"><p>The address may have a typo.</p><Link to="/" className="tag mt-7">Go to the start</Link></Notice>} />
             </Routes>
           </Suspense>

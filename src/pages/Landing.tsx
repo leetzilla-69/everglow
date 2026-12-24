@@ -2,12 +2,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { Link } from "react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GIFT_SETS, SHAPES } from "@/lib/design";
-import { EVENTS, EVENT_IDS, type EventId } from "@/lib/events";
+import { EVENTS, type EventId } from "@/lib/events";
 import type { StageGift } from "@/lib/types";
 import { TopBar } from "@/components/ui/Header";
 import { Scene, SoundButton } from "@/components/ui/Scene";
 import { usePanelInset, useWide } from "@/hooks";
 import { useUser } from "@/hooks/useAuth";
+import { useOccasions } from "@/hooks/useOccasions";
 
 export const sample = (event: EventId): StageGift[] => Array.from({ length: 13 }, (_, i) => ({
   key: `${event}${i}`, slot: i, appearance: { ...GIFT_SETS[(i * 5 + 2) % 8][1], shape: i % 3 === 0 ? EVENTS[event].gifting.shape : SHAPES[(i * 3) % 6] },
@@ -15,7 +16,7 @@ export const sample = (event: EventId): StageGift[] => Array.from({ length: 13 }
 
 export default function Landing() {
   const signedIn = Boolean(useUser());
-  const [event, setEvent] = useState<EventId>("christmas");
+  const on = useOccasions(), [picked, setEvent] = useState<EventId>("christmas"), event = on.includes(picked) ? picked : on[0];
   const [panel, inset] = usePanelInset();
   const wide = useWide(), rail = useRef<HTMLDivElement>(null);
   const ev = EVENTS[event], gifts = useMemo(() => sample(event), [event]);
@@ -24,7 +25,7 @@ export default function Landing() {
     if (el && rail.current) rail.current.scrollTo({ left: el.offsetLeft - 24, behavior: "smooth" });
   }, [event]);
   const move = (d: number) => {
-    const next = EVENT_IDS[(EVENT_IDS.indexOf(event) + d + EVENT_IDS.length) % EVENT_IDS.length];
+    const next = on[(on.indexOf(event) + d + on.length) % on.length];
     setEvent(next); requestAnimationFrame(() => rail.current?.querySelector<HTMLElement>("[aria-checked=true]")?.focus({ preventScroll: true }));
   };
   return (
@@ -36,7 +37,7 @@ export default function Landing() {
           <h1 className="legible px-5 text-[clamp(2.35rem,10.5vw,4.4rem)] min-[900px]:text-[4.4rem]">Gifts that wait for the day.</h1>
           <div ref={rail} role="radiogroup" aria-label="Choose an occasion" className="no-bar mt-4 flex snap-x overflow-x-auto px-3 min-[900px]:max-w-[30rem] min-[900px]:flex-wrap"
             onKeyDown={(e) => { if (["ArrowRight", "ArrowDown"].includes(e.key)) { e.preventDefault(); move(1); } if (["ArrowLeft", "ArrowUp"].includes(e.key)) { e.preventDefault(); move(-1); } }}>
-            {EVENT_IDS.map((id) => (
+            {on.map((id) => (
               <button key={id} type="button" role="radio" aria-checked={id === event} tabIndex={id === event ? 0 : -1} onClick={() => setEvent(id)}
                 className={`relative min-h-11 shrink-0 snap-start px-2.5 font-display text-[1.22rem] transition-colors ${id === event ? "text-candle" : "text-mist hover:text-frost"}`}>
                 {EVENTS[id].name}

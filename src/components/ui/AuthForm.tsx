@@ -10,6 +10,7 @@ const WORDS: Record<string, string> = {
   weak_password: "Choose a stronger password of at least 8 characters.",
   email_address_invalid: "That email address doesn’t look right.",
   email_not_confirmed: "Confirm your email first. The link is in your inbox.",
+  user_banned: "This account has been blocked.",
   over_request_rate_limit: "Too many tries. Wait a few minutes, then try again.",
   over_email_send_rate_limit: "The site has sent all the emails it can this hour. Try again later.",
 };

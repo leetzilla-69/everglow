@@ -1,7 +1,7 @@
 import { appearanceSchema, designSchema, type Appearance, type Design } from "./design";
 import { EVENTS, type EventId } from "./events";
 import { NOT_CONNECTED, supabase } from "./supabase";
-import type { Keepsake, OpenedGift, OwnerSpace, SpaceSummary, Visit } from "./types";
+import type { AdminOverview, AdminSpace, AdminUser, Keepsake, OpenedGift, OwnerSpace, SpaceSummary, Visit } from "./types";
 
 export class ApiError extends Error {
   constructor(message: string, public code?: string) { super(message); }
@@ -86,6 +86,16 @@ export const api = {
   async openedGifts(id: string, event: EventId) { return withLooks(await call<OpenedGift[]>("opened_gifts", { p_space: id }), event); },
   claimLink: (id: string) => call<string>("make_claim_link", { p_id: id }),
   claim: (token: string) => call<string>("claim_space", { p_token: token }),
+  occasions: () => call<string[]>("get_occasions"),
+  amIAdmin: () => call<boolean>("am_i_admin"),
+  admin: {
+    overview: () => call<AdminOverview>("admin_overview"),
+    spaces: (search: string, offset: number) => call<AdminSpace[]>("admin_spaces", { p_search: search, p_offset: offset }),
+    users: (search: string, offset: number) => call<AdminUser[]>("admin_users", { p_search: search, p_offset: offset }),
+    setOccasion: (event: string, on: boolean) => call<void>("admin_set_occasion", { p_event: event, p_on: on }),
+    setBlocked: (id: string, on: boolean) => call<void>("admin_set_blocked", { p_user: id, p_on: on }),
+    async removeSpace(id: string) { await removePictures(await call<string[]>("admin_space_pictures", { p_id: id })); await call<void>("admin_remove_space", { p_id: id }); },
+  },
   async deleteAccount() {
     for (const s of await api.mySpaces()) { const full = await api.space(s.id); if (full) await removePictures(full.gifts.flatMap((g) => g.imagePath ?? [])); }
     await call<void>("delete_account");

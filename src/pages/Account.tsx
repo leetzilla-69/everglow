@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { authMessage } from "@/components/ui/AuthForm";
 import { Field } from "@/components/ui/controls";
@@ -11,11 +11,14 @@ import { supabase } from "@/lib/supabase";
 export default function Account() {
   const user = useUser()!, say = useToast(), go = useNavigate();
   const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [typed, setTyped] = useState("");
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => { api.amIAdmin().then(setAdmin, () => {}); }, []);
   const viaEmail = user.identities?.some((i) => i.provider === "email") ?? true;
   const run = async (f: () => Promise<{ error: { code?: string; message: string } | null }>, ok: string) => { setBusy(true); const r = await f(); setBusy(false); say(r.error ? authMessage(r.error) : ok, r.error ? "error" : "ok"); return !r.error; };
   return (
     <Page nav={<Link to="/my/" className="quiet">My spaces</Link>}>
       <h1 className="text-[2.8rem]">Account</h1><p className="mt-1 text-mist">{user.email}</p>
+      {admin && <Link to="/admin/" className="outline-btn mt-5">Manage the site</Link>}
       <form className="mt-6" onSubmit={(e) => { e.preventDefault(); const name = String(new FormData(e.currentTarget).get("name")).trim(); void run(() => supabase!.auth.updateUser({ data: { name } }), "Name saved"); }}>
         <Field label="Name">{(id) => <input id={id} name="name" className="field" defaultValue={user.user_metadata.name ?? user.user_metadata.full_name ?? ""} maxLength={60} required autoComplete="name" />}</Field><button className="outline-btn mt-1" disabled={busy}>Save name</button>
       </form>

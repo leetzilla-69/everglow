@@ -4,7 +4,7 @@ import {
   ENVIRONMENTS, FALLING, FLOORS, LABELS, LIGHT_PALETTES, LIGHT_PATTERNS, MUSIC, OBJECTS, ORNAMENTS, ORNAMENT_PALETTES, TINTS, TOPPERS, TREE_COLORS, TREE_SHAPES,
   designSchema, randomDesign, type Design,
 } from "@/lib/design";
-import { EVENTS, EVENT_IDS, spaceTitle, type EventId } from "@/lib/events";
+import { EVENTS, spaceTitle, type EventId } from "@/lib/events";
 import { defaultLocal } from "@/lib/time";
 import type { OwnerSpace } from "@/lib/types";
 import { ApiError, api, messageOf } from "@/lib/api";
@@ -18,6 +18,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { usePanelInset } from "@/hooks";
 import { useUser } from "@/hooks/useAuth";
+import { useOccasions } from "@/hooks/useOccasions";
 
 type H = { past: Design[]; now: Design; next: Design[]; tag: string };
 type A = { type: "set"; design: Design; tag?: string } | { type: "undo" | "redo" | "settle" } | { type: "load"; design: Design };
@@ -45,7 +46,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
   const [name, setName] = useState(existing?.recipientName ?? ""), [greeting, setGreeting] = useState(existing?.greeting ?? ev.greeting);
   const [forOther, setForOther] = useState(false), [anytime, setAnytime] = useState(false), [zone, setZone] = useState(existing?.timezone ?? ""), [local, setLocal] = useState("");
   const [nameError, setNameError] = useState(""), [busy, setBusy] = useState(false), [auth, setAuth] = useState(false);
-  const [panel, inset] = usePanelInset();
+  const [panel, inset] = usePanelInset(), offered = useOccasions();
 
   useEffect(() => {
     if (existing) return;
@@ -57,7 +58,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
       if (s && design?.success) { setEvent(s.event); setName(s.name); setGreeting(s.greeting); setForOther(s.forOther); setAnytime(Boolean(s.anytime)); setZone(s.zone); setLocal(s.local); dispatch({ type: "load", design: design.data }); return; }
     } catch {}
     setZone(tz); setLocal(defaultLocal(EVENTS[initialEvent].date, tz));
-  }, [existing, initialEvent]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = useCallback((patch: Partial<Design>, tag?: string) => dispatch({ type: "set", design: { ...d, ...patch }, tag }), [d]);
   useEffect(() => {
@@ -72,6 +73,8 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
     if (greeting === ev.greeting) setGreeting(EVENTS[id].greeting);
     setEvent(id); setLocal(defaultLocal(EVENTS[id].date, zone)); dispatch({ type: "load", design: EVENTS[id].design });
   }
+  const missing = !existing && !offered.includes(event);
+  useEffect(() => { if (missing) changeEvent(offered[0]); }, [missing]); // eslint-disable-line react-hooks/exhaustive-deps
   async function save() {
     if (!name.trim()) { setNameError(forOther ? "Add their name." : "Add your name."); setTab("about"); return; }
     setBusy(true);
@@ -111,7 +114,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
         <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`} key={tab} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4 pt-1">
           {tab === "about" && <>
             {!existing && <>
-              <Group label="Occasion"><Choices name="event" value={event} options={EVENT_IDS.map((id) => [id, EVENTS[id].name] as const)} onChange={changeEvent} /></Group>
+              <Group label="Occasion"><Choices name="event" value={event} options={offered.map((id) => [id, EVENTS[id].name] as const)} onChange={changeEvent} /></Group>
               <Group label="Who opens it?"><Choices name="for" value={forOther ? "other" : "me"} options={[["me", "I do"], ["other", "Someone else"]] as const} onChange={(v) => setForOther(v === "other")} />
                 {forOther && <p className="mt-2.5 text-[0.9rem] text-mist">You’ll get a private link to hand it over. Only they can read what’s inside.</p>}</Group>
             </>}
@@ -174,5 +177,6 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
 
 export default function CreatePage() {
   const [q] = useSearchParams(), e = q.get("event") as EventId;
-  return <Studio initialEvent={EVENT_IDS.includes(e) ? e : "christmas"} />;
+  const on = useOccasions();
+  return <Studio initialEvent={on.includes(e) ? e : on[0]} />;
 }
