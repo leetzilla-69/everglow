@@ -9,7 +9,7 @@ import { Scene, SoundButton } from "@/components/ui/Scene";
 import { usePanelInset, useWide } from "@/hooks";
 import { useUser } from "@/hooks/useAuth";
 
-const sample = (event: EventId): StageGift[] => Array.from({ length: 13 }, (_, i) => ({
+export const sample = (event: EventId): StageGift[] => Array.from({ length: 13 }, (_, i) => ({
   key: `${event}${i}`, slot: i, appearance: { ...GIFT_SETS[(i * 5 + 2) % 8][1], shape: i % 3 === 0 ? EVENTS[event].gifting.shape : SHAPES[(i * 3) % 6] },
 }));
 
@@ -30,7 +30,7 @@ export default function Landing() {
   return (
     <>
       <section className="relative h-[100svh] min-h-[36rem] overflow-hidden">
-        <Scene event={event} design={ev.design} gifts={gifts} inset={wide ? { left: inset.right ? 520 : 0 } : { ...inset, top: 40 }} />
+        <Scene event={event} design={ev.design} gifts={gifts} inset={wide ? { left: inset.right ? 520 : 0, top: 30, bottom: 80 } : { ...inset, top: 40 }} />
         <TopBar><SoundButton track={ev.design.music} /><Link to={signedIn ? "/my/" : "/login/"} className="quiet px-2">{signedIn ? "My spaces" : "Sign in"}</Link></TopBar>
         <div ref={panel} className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-night via-night/88 to-transparent pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-20 min-[900px]:inset-y-0 min-[900px]:left-0 min-[900px]:right-auto min-[900px]:flex min-[900px]:w-[36rem] min-[900px]:flex-col min-[900px]:justify-center min-[900px]:bg-gradient-to-r min-[900px]:pl-6">
           <h1 className="legible px-5 text-[clamp(2.35rem,10.5vw,4.4rem)] min-[900px]:text-[4.4rem]">Gifts that wait for the day.</h1>

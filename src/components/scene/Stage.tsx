@@ -6,11 +6,12 @@ import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import { WRAPS, type Design } from "@/lib/design";
 import type { EventId } from "@/lib/events";
 import type { StageGift } from "@/lib/types";
-import { Centrepiece, focusHeight } from "./Centrepieces";
+import { FOV, focusHeight, frame, startDirection, type Inset } from "@/lib/framing";
+import { Centrepiece } from "./Centrepieces";
 import { HeldGift, RestingGift, handLights, type Held } from "./Gift";
 import { giftMerged, ribbonMaterial, wrapMaterial } from "./gift-geometry";
 import { World } from "./World";
-import { clamp01, quality, reducedMotion, smooth } from "./util";
+import { quality, reducedMotion } from "./util";
 
 export type StageProps = {
   event: EventId;
@@ -18,7 +19,7 @@ export type StageProps = {
   gifts: StageGift[];
   held?: Held | null;
   /** Screen space covered by panels, in CSS pixels; the scene centres itself in what is left. */
-  inset?: { top?: number; bottom?: number; right?: number; left?: number };
+  inset?: Inset;
   onPick?: (g: StageGift) => void;
   onSettled?: () => void;
   onOpened?: () => void;
@@ -33,12 +34,10 @@ export type StageProps = {
 };
 export type Shutter = (w: number, h: number) => HTMLCanvasElement;
 
-const FOV = 32;
-
 function Rig({ event, design, inset, held }: Pick<StageProps, "event" | "design" | "inset" | "held">) {
   const { camera, size } = useThree();
   const controls = useRef<OrbitImpl>(null);
-  const cur = useRef({ t: 0, b: 0, r: 0, l: 0, ready: false, dist: 0, touched: false, intro: 0 });
+  const cur = useRef({ t: 0, b: 0, r: 0, l: 0, ready: false, dist: 0, touched: false });
   const H = focusHeight(event, design);
   const still = reducedMotion();
   useFrame((_, raw) => {
@@ -46,22 +45,16 @@ function Rig({ event, design, inset, held }: Pick<StageProps, "event" | "design"
     if (!o) return;
     const go = (a: number, b: number) => (c.ready ? THREE.MathUtils.damp(a, b, 5, dt) : b);
     c.t = go(c.t, inset?.top ?? 0); c.b = go(c.b, inset?.bottom ?? 0); c.r = go(c.r, inset?.right ?? 0); c.l = go(c.l, inset?.left ?? 0);
-    const w = Math.max(160, size.width - c.r - c.l), h = Math.max(180, size.height - c.t - c.b);
-    // Far enough that both the height and a useful width fit in the free area.
-    const tan = Math.tan((FOV * Math.PI) / 360);
-    const fitH = ((H + 0.9) / 2 / tan) * (size.height / h), fitW = (3.55 / 2 / tan) * (size.height / w);
-    const dist = Math.min(24, Math.max(fitH, fitW));
-    c.intro = Math.min(1, c.intro + dt / 2.6);
-    const zoomIn = still ? 1 : 1 + (1 - smooth(0, 1, c.intro)) * 0.35;
-    c.dist = go(c.dist, dist);
-    o.minDistance = o.maxDistance = c.dist * zoomIn;
-    if (!c.ready) { cam.position.set(0, H * 0.5 + 1.1, 10); c.ready = true; }
+    const f = frame(event, design, size.width, size.height, { top: c.t, bottom: c.b, right: c.r, left: c.l });
+    c.dist = go(c.dist, f.dist);
+    o.minDistance = o.maxDistance = c.dist;
+    if (!c.ready) { const d = startDirection(H); cam.position.set(d[0] * f.dist, H * 0.46 + d[1] * f.dist, d[2] * f.dist); c.ready = true; }
     o.target.set(0, H * 0.46, 0);
     o.enabled = !held;
     o.autoRotate = !held && !c.touched && !still;
     const az = o.getAzimuthalAngle();
     if (Math.abs(az) > 0.42) o.autoRotateSpeed = az > 0 ? Math.abs(o.autoRotateSpeed) : -Math.abs(o.autoRotateSpeed);
-    cam.setViewOffset(size.width, size.height, (c.r - c.l) / 2, (c.b - c.t) / 2, size.width, size.height);
+    cam.setViewOffset(size.width, size.height, f.offX, f.offY, size.width, size.height);
     o.update();
   }, -1);
   return (
@@ -250,4 +243,3 @@ function Governor({ lower }: { lower: () => void }) {
   });
   return null;
 }
-export { clamp01 };

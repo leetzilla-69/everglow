@@ -307,6 +307,3 @@ export function Centrepiece({ event, ...p }: P & { event: EventId }) {
   const C = MAP[event];
   return <C {...p} />;
 }
-/** Height the camera should frame. */
-export const focusHeight = (event: EventId, design: Design) =>
-  event === "christmas" ? 3.0 + design.tree.height * 1.5 : { valentine: 3.4, birthday: 3.7, newyear: 3.2, anniversary: 3.9, friendship: 4.4, graduation: 3.0, farewell: 3.0 }[event];

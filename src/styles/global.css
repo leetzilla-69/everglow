@@ -65,11 +65,18 @@
 
   /* No backdrop blur: over a moving canvas it is recomputed on every frame. */
   .sheet { background: linear-gradient(180deg, #0f1838, #070c1e); }
+  .flake { position: absolute; top: -2%; border-radius: 50%; filter: blur(0.4px); will-change: transform; animation: fall linear infinite; }
+  .flake.rise { animation-name: rise; }
+  .still-glow { mix-blend-mode: screen; will-change: opacity; animation: breathe 2.6s ease-in-out infinite; }
   .no-bar { scrollbar-width: none; }
   .no-bar::-webkit-scrollbar { display: none; }
   .legible { text-shadow: 0 1px 18px rgb(3 5 13 / 0.75), 0 0 3px rgb(3 5 13 / 0.5); }
   .paper { color: var(--color-sepia); background-color: var(--color-paper); background-image: radial-gradient(120% 90% at 50% 0, #fffaf0, transparent 60%), radial-gradient(120% 120% at 50% 100%, rgb(150 105 55 / 0.2), transparent 55%); }
 }
+
+@keyframes fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--sway), 104vh, 0); } }
+@keyframes rise { from { transform: translate3d(0, 104vh, 0); } to { transform: translate3d(var(--sway), 0, 0); } }
+@keyframes breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
