@@ -51,7 +51,7 @@ function Space({ first, reload }: { first: PublicSpace; reload: () => void }) {
   const ev = EVENTS[space.event], now = useServerNow(space.serverNow), wide = useWide(), say = useToast();
   const [mode, setMode] = useState<Mode>("idle"), [look, setLook] = useState<Appearance>(ev.gifting), [slot, setSlot] = useState(0);
   const [ticket, setTicket] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState(""), [keepsake, setKeepsake] = useState("");
-  const [has3d, set3d] = useState(true);
+  const [has3d, set3d] = useState(true), [round, setRound] = useState(0);
   const [sheet, sheetInset] = usePanelInset(mode === "wrap" || mode === "write"), [foot, footInset] = usePanelInset();
   const settled = useRef(false);
 
@@ -62,8 +62,9 @@ function Space({ first, reload }: { first: PublicSpace; reload: () => void }) {
   useEffect(() => { document.title = `${spaceTitle(space.event, space.recipientName)} · Everglow`; }, [space.event, space.recipientName]);
 
   async function begin() {
-    setMode("wrap"); setProblem("");
-    try { setTicket(await api.startGift(space.slug)); } catch (e) { setMode("idle"); say(messageOf(e), "error"); }
+    setProblem(""); setBusy(true);
+    try { setTicket(await api.startGift(space.slug)); setMode("wrap"); } catch (e) { say(messageOf(e), "error"); }
+    setBusy(false);
   }
   async function send(d: Draft) {
     setBusy(true); setProblem("");
@@ -80,7 +81,7 @@ function Space({ first, reload }: { first: PublicSpace; reload: () => void }) {
   const land = (at = slot) => {
     if (settled.current) return; settled.current = true; sound.fx("land");
     setSpace((s) => ({ ...s, gifts: s.gifts.some((g) => g.slot === at) ? s.gifts : [...s.gifts, { key: String(at), slot: at, appearance: look }] }));
-    setMode("done");
+    setMode("done"); setRound((r) => r + 1);
   };
   const held: Held | null = mode === "wrap" || mode === "write" ? { phase: "turn", appearance: look } : mode === "placing" ? { phase: "place", appearance: look, slot } : null;
   const n = space.gifts.length;
@@ -108,14 +109,14 @@ function Space({ first, reload }: { first: PublicSpace; reload: () => void }) {
               {space.unlocked ? <p className="mt-1 text-mist">Opened on {formatInZone(space.unlockAt, space.timezone)}.</p>
                 : <><Countdown to={space.unlockAt} now={now} className="mt-2" /><p className="mt-1.5 text-sm text-mist">until {formatInZone(space.unlockAt, space.timezone)}</p></>}
               <div className="mt-5 flex items-center gap-6">
-                {space.accepting ? <button className="tag flex-1" onClick={begin}>Leave a {ev.gift}</button> : <p className="flex-1 text-mist">This space isn’t taking new {ev.gifts}.</p>}
+                {space.accepting ? <button className="tag flex-1" onClick={begin} disabled={busy}>Leave a {ev.gift}</button> : <p className="flex-1 text-mist">This space isn’t taking new {ev.gifts}.</p>}
                 <Link to={space.isOwner ? "/my/" : "/"} className="quiet shrink-0">{space.isOwner ? "This is yours" : "Make yours"}</Link>
               </div>
             </div>}
           </motion.section>
         )}
       </AnimatePresence>
-      <GiftForm space={space} step={mode === "wrap" || mode === "write" ? mode : null} look={look} onLook={setLook} onStep={setMode} onClose={() => { if (!busy) setMode("idle"); }} onSend={send} busy={busy} problem={problem} panelRef={sheet} />
+      <GiftForm key={round} space={space} step={mode === "wrap" || mode === "write" ? mode : null} look={look} onLook={setLook} onStep={setMode} onClose={() => { if (!busy) setMode("idle"); }} onSend={send} busy={busy} problem={problem} panelRef={sheet} />
     </main>
   );
 }

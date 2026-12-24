@@ -110,7 +110,7 @@ function Space({ space, setSpace, reload }: { space: OwnerSpace; setSpace: (s: O
           </motion.section>
         )}
         {pick && pick.stage !== "opening" && (
-          <motion.section key="pick" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-0 z-10 mx-auto max-w-lg px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
+          <motion.section key="pick" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-night via-night/85 to-transparent px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-20 text-center [&>*]:mx-auto [&>*]:max-w-lg">
             {canOpen ? <button className="tag w-full" disabled={pick.stage !== "ready"} onClick={untie}>Untie the ribbon</button>
               : <div><p className="flex items-center justify-center gap-2 text-[1.15rem] font-semibold"><Icon name="lock" />{space.unlocked ? `Only ${space.recipientName} can open this` : "Sealed"}</p>{!space.unlocked && <div className="mt-2 flex justify-center"><Countdown to={space.unlockAt} now={now} /></div>}</div>}
             <p className="mt-3 text-sm text-mist">Left on {formatDay(pick.gift.createdAt)}{pick.gift.imagePath ? ", with a picture inside" : ""}. Drag to turn it.</p>

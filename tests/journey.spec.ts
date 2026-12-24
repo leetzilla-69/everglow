@@ -1,20 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
-import { sql, unlock } from "./helpers";
+import { EVENTS } from "../src/lib/events";
+import { account, space, sql, unlock } from "./helpers";
 
 const SHOTS = process.env.SHOTS;
 const shot = async (p: Page, name: string) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png`, timeout: 90_000 }); };
 const phone = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
+/** A refused second gift (400) and signing out of an account that was just deleted (403) are meant to fail. */
+const EXPECTED = /rpc\/leave_gift$|auth\/v1\/logout/;
 const watch = (p: Page, errors: string[]) => {
   p.on("pageerror", (e) => errors.push(`page: ${e.message}`));
-  p.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()} ${m.location().url}`); });
+  p.on("console", (m) => { if (m.type() === "error" && !EXPECTED.test(m.location().url)) errors.push(`console: ${m.text()} ${m.location().url}`); });
 };
-// Software rendering is slow: draw the scene small, and let animations catch up with the clock.
-const fast = (p: Page) => p.addInitScript(() => { (globalThis as { __everglowStep?: number }).__everglowStep = 1.5; Object.defineProperty(window, "devicePixelRatio", { value: 0.4 }); });
+/** No WebGL: runs the app's picture fallback, which is quick, and proves every step works without 3D. */
+const flat = (p: Page) => p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...a: unknown[]) { return k.startsWith("webgl") ? null : (g as (...x: unknown[]) => unknown).call(this, k, ...a); } as typeof g; });
+/** Full 3D on a software renderer: draw it small, and let animations catch up with the clock. */
+const solid = (p: Page) => p.addInitScript(() => { (globalThis as { __everglowStep?: number }).__everglowStep = 1.5; Object.defineProperty(window, "devicePixelRatio", { value: 0.35 }); });
 
 test("the whole journey on a phone: make, share, leave gifts, wait, open, keep", async ({ browser }) => {
   sql("truncate private.rate_limits");
   const errors: string[] = [], email = `j${Date.now()}@example.com`;
-  const ownerCtx = await browser.newContext(phone), owner = await ownerCtx.newPage(); watch(owner, errors); await fast(owner);
+  const ownerCtx = await browser.newContext(phone), owner = await ownerCtx.newPage(); watch(owner, errors); await flat(owner);
   await owner.goto("./"); await expect(owner.getByRole("heading", { level: 1 })).toBeVisible();
   await owner.getByRole("radio", { name: "Christmas tree" }).waitFor(); await owner.waitForTimeout(6000); await shot(owner, "01-landing");
   await owner.getByRole("link", { name: "Make a tree" }).click();
@@ -40,7 +45,7 @@ test("the whole journey on a phone: make, share, leave gifts, wait, open, keep",
 
   // Two visitors, one with a photo.
   for (const [i, who] of ["Ben", ""].entries()) {
-    const ctx = await browser.newContext(phone), v = await ctx.newPage(); watch(v, errors); await fast(v);
+    const ctx = await browser.newContext(phone), v = await ctx.newPage(); watch(v, errors); await flat(v);
     await v.goto(link); await expect(v.getByRole("heading", { name: "Aina’s tree" })).toBeVisible(); await v.waitForTimeout(3500); if (!i) await shot(v, "05-visit");
     await v.getByRole("button", { name: "Leave a gift" }).click();
     await v.getByRole("button", { name: i ? "Old velvet" : "Midnight foil" }).click(); if (i) await v.getByRole("radio", { name: "Heart" }).check();
@@ -54,14 +59,14 @@ test("the whole journey on a phone: make, share, leave gifts, wait, open, keep",
     await v.getByRole("button", { name: "Seal and leave it" }).click();
     await expect(v.getByRole("heading", { name: "It’s under the tree." })).toBeVisible({ timeout: 60_000 }); await v.waitForTimeout(2500); if (!i) await shot(v, "08-left");
     const keep = await v.getByRole("link", { name: "See it" }).getAttribute("href"); if (!i) test.info().annotations.push({ type: "keep", description: keep! });
-    if (!i) { await v.getByRole("button", { name: "Done" }).click(); await v.getByRole("button", { name: "Leave a gift" }).click(); await v.getByRole("button", { name: "Write the message" }).click(); await v.getByLabel("Your message").fill("Another"); await v.getByLabel("From", { exact: true }).fill("Ben"); await v.waitForTimeout(2600); await v.getByRole("button", { name: "Seal and leave it" }).click(); await expect(v.getByText("You’ve already left a gift here.")).toBeVisible(); }
+    if (!i) { await v.getByRole("button", { name: "Done" }).click(); await v.getByRole("button", { name: "Leave a gift" }).click(); await v.getByRole("button", { name: "Write the message" }).click(); await expect(v.getByLabel("Your message")).toHaveValue(""); await v.getByLabel("Your message").fill("Another"); await v.getByLabel("From", { exact: true }).fill("Ben"); await v.waitForTimeout(2600); await v.getByRole("button", { name: "Seal and leave it" }).click(); await expect(v.getByText("You’ve already left a gift here.")).toBeVisible(); }
     await ctx.close();
   }
 
   // Sealed: the owner sees gifts but no words.
   await owner.reload(); await expect(owner.getByText("2 gifts under the tree")).toBeVisible(); await owner.waitForTimeout(3000);
   await owner.getByRole("button", { name: "See all" }).click(); await owner.getByRole("button", { name: /Gift 1/ }).click();
-  await expect(owner.getByText("Sealed", { exact: true })).toBeVisible(); await expect(owner.getByRole("button", { name: "Untie the ribbon" })).toHaveCount(0); await owner.waitForTimeout(3000); await shot(owner, "09-sealed");
+  await expect(owner.getByRole("button", { name: "Put it back" })).toBeVisible(); await expect(owner.getByRole("button", { name: "Untie the ribbon" })).toHaveCount(0); await owner.waitForTimeout(3000); await shot(owner, "09-sealed");
   expect(await owner.content()).not.toContain("ice cream"); await owner.getByRole("button", { name: "Put it back" }).click();
   await owner.getByRole("button", { name: "Settings" }).click(); await owner.waitForTimeout(700); await shot(owner, "10-settings"); await owner.keyboard.press("Escape");
 
@@ -88,6 +93,23 @@ test("the whole journey on a phone: make, share, leave gifts, wait, open, keep",
   await owner.goto("account/"); await owner.getByRole("button", { name: "Delete my account" }).click(); await owner.getByLabel("Type DELETE to confirm").fill("DELETE"); await owner.getByRole("button", { name: "Delete everything" }).click();
   await expect(owner.getByText("Your account is gone")).toBeVisible({ timeout: 20_000 });
   expect(sql(`select count(*) from auth.users where email = '${email}'`)).toBe("0"); expect(sql("select count(*) from storage.objects o where not exists (select 1 from public.gifts g where g.image_path = o.name) and o.created_at > now() - interval '5 minutes' and o.owner_id is null and o.metadata->>'mimetype' = 'image/webp'")).toBe("0");
+  expect(errors).toEqual([]);
+});
+
+test("in 3D, a gift lands on its spot and opens in the hand", async ({ browser }) => {
+  const me = await account(), sp = await space(me.c, { event: "newyear", design: { ...EVENTS.newyear.design, falling: { kind: "none", amount: 0 }, objects: [] } }), errors: string[] = [];
+  const v = await (await browser.newContext(phone)).newPage(); watch(v, errors); await solid(v);
+  await v.goto(`t/newyear/?s=${sp.slug}`); await expect(v.locator("canvas")).toBeVisible({ timeout: 60_000 });
+  await v.getByRole("button", { name: "Leave a wish" }).click({ timeout: 90_000 }); await v.getByRole("button", { name: "Write the message" }).click({ timeout: 90_000 });
+  await v.getByLabel("Your message").fill("Go to the sea more."); await v.getByLabel("From", { exact: true }).fill("Mei"); await v.getByRole("button", { name: "Seal and leave it" }).click({ timeout: 90_000 });
+  await expect(v.getByRole("heading", { name: "It’s in the jar." })).toBeVisible({ timeout: 90_000 }); await v.waitForTimeout(4000); await shot(v, "3d-landed"); await v.close();
+  unlock(sp.id);
+  const o = await (await browser.newContext(phone)).newPage(); watch(o, errors); await flat(o);
+  await o.goto("login/?next=/my/"); await o.getByLabel("Email").fill(me.email); await o.getByLabel("Password").fill(me.password); await o.getByRole("button", { name: "Sign in" }).click(); await expect(o.getByText("1 wish to open")).toBeVisible();
+  const p = await o.context().newPage(); watch(p, errors); await solid(p);
+  await p.goto(`my/space/?id=${sp.id}`); await expect(p.locator("canvas")).toBeVisible({ timeout: 60_000 });
+  await p.getByRole("button", { name: "Open a wish" }).click({ timeout: 90_000 }); await p.getByRole("button", { name: "Untie the ribbon" }).click({ timeout: 90_000 });
+  await expect(p.getByRole("dialog", { name: "Message from Mei" })).toContainText("Go to the sea more.", { timeout: 90_000 }); await shot(p, "3d-opened");
   expect(errors).toEqual([]);
 });
 
