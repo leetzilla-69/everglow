@@ -73,7 +73,7 @@ test("the admin page works on a phone, and hides itself from everyone else", asy
   expect((await anon().rpc("get_space", { p_slug: s.slug })).data).toEqual({ state: "missing" });
   await p.getByRole("tab", { name: "People" }).click(); await p.getByLabel(/Search by email/).fill(other.email); await expect(p.getByRole("tabpanel").getByRole("listitem")).toHaveCount(1); await p.getByRole("button", { name: "Block", exact: true }).click(); await p.getByRole("button", { name: "Block this account" }).click(); await expect(p.getByText("Blocked", { exact: true })).toBeVisible(); await shot(p, "22-admin-people");
   await p.getByRole("button", { name: "Unblock" }).click(); await expect(p.getByText("Blocked", { exact: true })).toHaveCount(0);
-  await p.getByRole("tab", { name: "History" }).click(); await expect(p.getByText("Turned off Love letters")).toBeVisible(); await expect(p.getByText(new RegExp(`Removed ${name}`))).toBeVisible();
+  await p.getByRole("tab", { name: "History" }).click(); await expect(p.getByText("Turned off Love letters").first()).toBeVisible(); await expect(p.getByText(new RegExp(`Removed ${name}`))).toBeVisible();
   const o = await open(other, "/admin/"); await expect(o.getByText("There’s no page here")).toBeVisible(); await o.goto("account/"); await expect(o.getByRole("heading", { name: "Account" })).toBeVisible(); await wait(800); await expect(o.getByRole("link", { name: "Manage the site" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
