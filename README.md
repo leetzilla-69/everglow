@@ -59,7 +59,7 @@ Free Supabase projects pause after about a week without use. Open the dashboard 
 
 ## Administration
 
-Admins get **Manage the site** on their Account page (`/admin/`): switch occasions on and off, remove spaces, block people, and see a history. It never shows messages, sender names or pictures. There is no way to become an admin from the site; add one in the Supabase SQL editor:
+Admins get **Manage the site** on their Account page (`/admin/`): switch occasions on and off, set how long texts can be, remove spaces, block people, and see a history. It never shows messages, sender names or pictures. There is no way to become an admin from the site; add one in the Supabase SQL editor:
 
 ```sql
 insert into private.admins(user_id) select id from auth.users where email = 'someone@example.com';

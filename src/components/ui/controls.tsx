@@ -90,7 +90,7 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
     <div className="py-3">
       <label htmlFor={id} className="block text-[0.95rem] font-semibold">{label}</label>
       {children(id, hint || error ? `${id}-h` : undefined)}
-      {(hint || error) && <p id={`${id}-h`} className={`mt-1.5 text-[0.9rem] leading-snug ${error ? "text-alarm" : "text-mist"}`}>{error ?? hint}</p>}
+      {(hint || error) && <p id={`${id}-h`} className={`mt-1.5 text-[0.9rem] leading-snug ${error ? "text-alarm" : "text-mist"}`}>{error || hint}</p>}
     </div>
   );
 }
