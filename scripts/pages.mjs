@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const dist = "dist", html = readFileSync(`${dist}/index.html`, "utf8");
-const site = (process.env.SITE_URL || "http://localhost:4173/everglow").replace(/\/+$/, "");
+const site = (process.env.SITE_URL || "http://localhost:4173/everglow").replace(/\/+$/, "").replace(/^http:(?=\/\/[^/]*\.github\.io)/, "https:");
 const EVENTS = {
   christmas: "Someone saved you a spot under their tree", valentine: "A love letter is missing here: yours", birthday: "Bring a present to the birthday room", newyear: "Put a wish in the jar",
   anniversary: "Leave a memory under the arch", friendship: "There’s a space on the wall for your note", graduation: "They made it. Leave a few words", farewell: "Pack something in the farewell trunk",
