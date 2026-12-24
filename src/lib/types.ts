@@ -19,7 +19,7 @@ export type OwnerSpace = Omit<PublicSpace, "gifts" | "isOwner"> & {
 export type SpaceSummary = { id: string; event: EventId; recipientName: string; unlockAt: string; timezone: string; serverNow: string; unlocked: boolean; anytime: boolean; forOther: boolean; claimed: boolean; count: number; opened: number };
 export type AdminOverview = {
   users: number; usersWeek: number; spaces: number; spacesWeek: number; gifts: number; giftsWeek: number; opened: number;
-  occasions: { event: EventId; enabled: boolean; spaces: number }[]; log: { id: number; action: string; target: string; at: string }[];
+  occasions: { event: EventId; enabled: boolean; spaces: number }[]; limits: { key: "greeting" | "message"; value: number; lowest: number; highest: number }[]; log: { id: number; action: string; target: string; at: string }[];
 };
 export type AdminSpace = { id: string; slug: string; event: EventId; recipientName: string; greeting: string; owner: string; visibility: string; unlockAt: string; anytime: boolean; timezone: string; createdAt: string; count: number };
 export type AdminUser = { id: string; email: string; name: string | null; createdAt: string; lastSeen: string | null; blocked: boolean; admin: boolean; spaces: number };

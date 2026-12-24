@@ -48,7 +48,7 @@ export async function drawInvitation(shutter: Shutter | null, info: Info, format
   g.textBaseline = "alphabetic"; g.fillStyle = "#e3eaf7";
   let size = format === "story" ? 112 : 88, title: string[];
   do { g.font = `500 ${size}px ${DISPLAY}`; title = wrapText(g, spaceTitle(info.event, info.recipientName), textW); size -= 6; } while (title.length > 2 && size > 48);
-  g.font = `400 38px ${SANS}`; const greet = wrapText(g, info.greeting, textW).slice(0, format === "story" ? 3 : 2);
+  g.font = `400 38px ${SANS}`; const greet = wrapText(g, info.greeting.slice(0, 400), textW).slice(0, format === "story" ? 3 : 2);
   let y = qrY - 56 - greet.length * 52 - title.length * (size + 14);
   g.font = `500 ${size + 6}px ${DISPLAY}`; for (const l of title) { y += size + 14; g.fillText(l, pad - 4, y); }
   y += 22; g.font = `400 38px ${SANS}`; g.fillStyle = "#c4cee3"; for (const l of greet) { y += 52; g.fillText(l, pad, y); }

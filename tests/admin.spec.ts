@@ -9,7 +9,7 @@ test.afterAll(allOn);
 
 test("ordinary people and visitors can't use, see or grant admin powers", async () => {
   const me = await account(), victim = await account(), s = await space(victim.c);
-  const calls: [string, object][] = [["admin_overview", {}], ["admin_spaces", {}], ["admin_users", {}], ["admin_set_occasion", { p_event: "christmas", p_on: false }], ["admin_space_pictures", { p_id: s.id }], ["admin_remove_space", { p_id: s.id }], ["admin_set_blocked", { p_user: victim.id, p_on: true }]];
+  const calls: [string, object][] = [["admin_overview", {}], ["admin_spaces", {}], ["admin_users", {}], ["admin_set_occasion", { p_event: "christmas", p_on: false }], ["admin_space_pictures", { p_id: s.id }], ["admin_set_limit", { p_key: "message", p_value: 500 }], ["admin_remove_space", { p_id: s.id }], ["admin_set_blocked", { p_user: victim.id, p_on: true }]];
   for (const [f, a] of calls) { expect((await me.c.rpc(f, a)).error?.hint, f).toBe("not_admin"); expect((await anon().rpc(f, a)).error, f).not.toBeNull(); }
   expect((await me.c.rpc("am_i_admin")).data).toBe(false);
   for (const t of ["admins", "occasions", "admin_log"]) { expect((await me.c.from(t).select("*")).error).not.toBeNull(); expect((await me.c.schema("private").from(t).insert({ user_id: me.id })).error).not.toBeNull(); }
@@ -56,6 +56,20 @@ test("an occasion that's off can't be made, old ones keep working, and one alway
   expect(results.filter((r) => r.error?.hint === "last")).toHaveLength(1); expect((await anon().rpc("get_occasions")).data).toHaveLength(1); allOn();
 });
 
+test("text limits can be changed within safe bounds, and the database enforces them", async () => {
+  const boss = await account(), me = await account(); promote(boss.id);
+  expect((await anon().rpc("get_limits")).data).toEqual({ greeting: 5000, message: 100000 });
+  for (const v of [999_999_999, 100_001, 99, 0, -5, null]) expect((await boss.c.rpc("admin_set_limit", { p_key: "message", p_value: v })).error?.hint, String(v)).toBe("range");
+  const long = await space(me.c, { greeting: "g".repeat(4800) }), text = "Long message. ".repeat(7000).trim();
+  expect((await anon().rpc("get_space", { p_slug: long.slug })).data.greeting).toHaveLength(4800); expect((await leave(long.slug, { p_message: text })).error).toBeNull();
+  await boss.c.rpc("admin_set_limit", { p_key: "message", p_value: 300 }); await boss.c.rpc("admin_set_limit", { p_key: "greeting", p_value: 100 });
+  expect((await leave(long.slug, { p_message: "z".repeat(301) })).error?.message).toBe("That message is over 300 characters."); expect((await leave(long.slug, { p_message: "z".repeat(300) })).error).toBeNull();
+  const short = await space(me.c, { greeting: "g".repeat(4800) }); expect((await anon().rpc("get_space", { p_slug: short.slug })).data.greeting).toHaveLength(100);
+  // Saving decorations must not cut a greeting written under the old limit.
+  await me.c.rpc("update_space", { p_id: long.id, p: { greeting: "g".repeat(4800) } }); expect((await anon().rpc("get_space", { p_slug: long.slug })).data.greeting).toHaveLength(4800);
+  await boss.c.rpc("admin_set_limit", { p_key: "message", p_value: 100000 }); await boss.c.rpc("admin_set_limit", { p_key: "greeting", p_value: 5000 });
+});
+
 test("the admin page works on a phone, and hides itself from everyone else", async ({ browser }) => {
   const phone = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true }, errors: string[] = [], name = `Zul${Date.now() % 1e6}`;
   const boss = await account(), other = await account(), s = await space(other.c, { recipientName: name }); promote(boss.id);
@@ -73,6 +87,9 @@ test("the admin page works on a phone, and hides itself from everyone else", asy
   expect((await anon().rpc("get_space", { p_slug: s.slug })).data).toEqual({ state: "missing" });
   await p.getByRole("tab", { name: "People" }).click(); await p.getByLabel(/Search by email/).fill(other.email); await expect(p.getByRole("tabpanel").getByRole("listitem")).toHaveCount(1); await p.getByRole("button", { name: "Block", exact: true }).click(); await p.getByRole("button", { name: "Block this account" }).click(); await expect(p.getByText("Blocked", { exact: true })).toBeVisible(); await shot(p, "22-admin-people");
   await p.getByRole("button", { name: "Unblock" }).click(); await expect(p.getByText("Blocked", { exact: true })).toHaveCount(0);
+  await p.getByRole("tab", { name: "Limits" }).click(); const box = p.getByLabel(/Gift message/); await box.fill("999999999"); await p.getByRole("button", { name: "Save" }).nth(1).click(); await expect(p.getByText("Choose a number from 100 to 100,000.")).toBeVisible();
+  await box.fill("50000"); await p.getByRole("button", { name: "Save" }).nth(1).click(); await expect(p.getByText("Limit saved")).toBeVisible(); await shot(p, "23-admin-limits"); await boss.c.rpc("admin_set_limit", { p_key: "message", p_value: 100000 });
+  const long = await space(other.c, { greeting: "Welcome to my tree, please read this. ".repeat(60) }); await v.goto(`t/christmas/?s=${long.slug}`); await v.getByRole("button", { name: "Read it all" }).click(); await v.waitForTimeout(500); await expect(v.getByRole("button", { name: "Leave a gift" })).toBeInViewport(); await shot(v, "24-long-greeting");
   await p.getByRole("tab", { name: "History" }).click(); await expect(p.getByText("Turned off Love letters").first()).toBeVisible(); await expect(p.getByText(new RegExp(`Removed ${name}`))).toBeVisible();
   const o = await open(other, "/admin/"); await expect(o.getByText("There’s no page here")).toBeVisible(); await o.goto("account/"); await expect(o.getByRole("heading", { name: "Account" })).toBeVisible(); await wait(800); await expect(o.getByRole("link", { name: "Manage the site" })).toHaveCount(0);
   expect(errors).toEqual([]);

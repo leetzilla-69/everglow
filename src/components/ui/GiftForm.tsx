@@ -3,6 +3,7 @@ import { GIFT_COLORS, GIFT_SETS, LABELS, RIBBONS, RIBBON_COLORS, SHAPES, WRAPS, 
 import { messageOf, preparePhoto } from "@/lib/api";
 import { EVENTS } from "@/lib/events";
 import type { PublicSpace } from "@/lib/types";
+import { useLimits } from "@/hooks/useLimits";
 import { Choices, Field, Group, Swatches, Toggle } from "./controls";
 import { Icon } from "./icons";
 import { Sheet } from "./Sheet";
@@ -15,7 +16,7 @@ export function GiftForm({ space, step, look, onLook, onStep, onClose, onSend, b
   space: PublicSpace; step: "wrap" | "write" | null; look: Appearance; onLook: (a: Appearance) => void; onStep: (s: "wrap" | "write") => void; onClose: () => void;
   onSend: (d: Draft) => void; busy: boolean; problem: string; panelRef: (el: HTMLElement | null) => void;
 }) {
-  const ev = EVENTS[space.event], say = useToast(), file = useRef<HTMLInputElement>(null);
+  const ev = EVENTS[space.event], say = useToast(), longest = useLimits().message, file = useRef<HTMLInputElement>(null);
   const [d, set] = useState<Draft>({ from: "", message: "", anonymous: false, image: null, website: "" });
   const [preview, setPreview] = useState(""), [missing, setMissing] = useState<"from" | "message" | "">("");
   useEffect(() => { if (!d.image) { setPreview(""); return; } const u = URL.createObjectURL(d.image); setPreview(u); return () => URL.revokeObjectURL(u); }, [d.image]);
@@ -44,8 +45,8 @@ export function GiftForm({ space, step, look, onLook, onStep, onClose, onSend, b
         <Group label="Ribbon"><Choices name="ribbon" value={look.ribbon} options={RIBBONS.map((s) => [s, LABELS[s]] as const)} onChange={(ribbon) => up({ ribbon })} /></Group>
         <Group label="Ribbon colour"><Swatches name="ribbon" value={look.ribbonColor} options={RIBBON_COLORS} onChange={(ribbonColor) => up({ ribbonColor })} /></Group>
       </> : <>
-        <Field label="Your message" error={missing === "message" ? "Write a message first." : undefined} hint={`${(2000 - d.message.length).toLocaleString("en")} characters left. ${space.anytime ? `${space.recipientName} can open it straight away.` : "Sealed until the day."}`}>
-          {(id, by) => <textarea id={id} aria-describedby={by} rows={5} maxLength={2000} dir="auto" placeholder={ev.prompt} value={d.message} onChange={(e) => { set({ ...d, message: e.target.value }); setMissing(""); }} className="field resize-none font-display text-[1.15rem] leading-relaxed" />}
+        <Field label="Your message" error={missing === "message" ? "Write a message first." : undefined} hint={`${(longest - d.message.length).toLocaleString("en")} characters left. ${space.anytime ? `${space.recipientName} can open it straight away.` : "Sealed until the day."}`}>
+          {(id, by) => <textarea id={id} aria-describedby={by} rows={5} maxLength={longest} dir="auto" placeholder={ev.prompt} value={d.message} onChange={(e) => { set({ ...d, message: e.target.value }); setMissing(""); }} className="field resize-none font-display text-[1.15rem] leading-relaxed" />}
         </Field>
         {!d.anonymous && <Field label="From" error={missing === "from" ? "Add your name, or send it anonymously." : undefined} hint={space.namesOnTags ? "Your name will show on the tag, where every visitor can read it." : "Only shown once it’s opened."}>
           {(id, by) => <input id={id} aria-describedby={by} className="field" maxLength={40} autoComplete="given-name" value={d.from} onChange={(e) => { set({ ...d, from: e.target.value }); setMissing(""); }} />}

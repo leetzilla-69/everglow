@@ -60,7 +60,7 @@ export default function Landing() {
           <ol className="space-y-7 text-[1.0625rem]">
             {[["Decorate a place", "Pick an occasion, dress it, choose the day it opens, or let it be opened any time. Make it for yourself or for someone else."],
               ["Send the link", "WhatsApp, a story card, or a QR code on paper. Visitors don’t need an account."],
-              ["Let it fill up", "Each friend wraps a box, writes up to 2,000 characters, adds a photo if they like, and watches it land."],
+              ["Let it fill up", "Each friend wraps a box, writes a message, adds a photo if they like, and watches it land."],
               ["Open them on the day", "One ribbon at a time. Reply, keep favourites, and save them all as a printed book."]].map(([t, d], i) => (
               <li key={t} className="grid grid-cols-[2.2rem_1fr]"><span className="font-display text-2xl leading-7 text-[#a3182a]">{i + 1}</span><div><h3 className="text-[1.4rem]">{t}</h3><p className="mt-1.5 text-sepia/85">{d}</p></div></li>
             ))}

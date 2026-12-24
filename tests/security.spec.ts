@@ -70,7 +70,7 @@ test("duplicates, replays, bots and bad input are refused", async () => {
   await wait(2600);
   const t = { ...again, p_ticket: quick };
   expect((await anon().rpc("leave_gift", { ...t, p_website: "http://spam" })).error?.hint).toBe("spam");
-  expect((await anon().rpc("leave_gift", { ...t, p_message: "y".repeat(2001) })).error?.hint).toBe("message");
+  expect((await anon().rpc("leave_gift", { ...t, p_message: "y".repeat(100_001) })).error?.hint).toBe("message");
   expect((await anon().rpc("leave_gift", { ...t, p_appearance: { ...look, color: "red;}" } })).error?.hint).toBe("appearance");
   expect((await anon().rpc("leave_gift", { ...t, p_from: "  " })).error?.hint).toBe("from");
   const both = await Promise.all([anon().rpc("leave_gift", { ...t, p_message: "race 1" }), anon().rpc("leave_gift", { ...t, p_message: "race 2" })]);

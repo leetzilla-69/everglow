@@ -18,6 +18,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { usePanelInset } from "@/hooks";
 import { useUser } from "@/hooks/useAuth";
+import { useLimits } from "@/hooks/useLimits";
 import { useOccasions } from "@/hooks/useOccasions";
 
 type H = { past: Design[]; now: Design; next: Design[]; tag: string };
@@ -46,7 +47,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
   const [name, setName] = useState(existing?.recipientName ?? ""), [greeting, setGreeting] = useState(existing?.greeting ?? ev.greeting);
   const [forOther, setForOther] = useState(false), [anytime, setAnytime] = useState(false), [zone, setZone] = useState(existing?.timezone ?? ""), [local, setLocal] = useState("");
   const [nameError, setNameError] = useState(""), [busy, setBusy] = useState(false), [auth, setAuth] = useState(false);
-  const [panel, inset] = usePanelInset(), offered = useOccasions();
+  const [panel, inset] = usePanelInset(), offered = useOccasions(), longest = Math.max(useLimits().greeting, existing?.greeting.length ?? 0);
 
   useEffect(() => {
     if (existing) return;
@@ -119,7 +120,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
                 {forOther && <p className="mt-2.5 text-[0.9rem] text-mist">You’ll get a private link to hand it over. Only they can read what’s inside.</p>}</Group>
             </>}
             <Field label={forOther ? "Their name" : existing ? "Name on it" : "Your name"} error={nameError}>{(id, by) => <input id={id} aria-describedby={by} aria-invalid={Boolean(nameError)} className="field" value={name} maxLength={40} autoComplete="off" onChange={(e) => { setName(e.target.value); setNameError(""); }} />}</Field>
-            <Field label="Greeting for visitors" hint={`${200 - greeting.length} characters left`}>{(id, by) => <textarea id={id} aria-describedby={by} className="field resize-none" rows={2} maxLength={200} value={greeting} onChange={(e) => setGreeting(e.target.value)} />}</Field>
+            <Field label="Greeting for visitors" hint={`${(longest - greeting.length).toLocaleString("en")} characters left`}>{(id, by) => <textarea id={id} aria-describedby={by} className="field resize-y" rows={3} maxLength={longest} value={greeting} onChange={(e) => setGreeting(e.target.value)} />}</Field>
             {!existing && <OpeningFields anytime={anytime} onAnytime={setAnytime} name={forOther ? "They" : "You"} local={local} zone={zone} onLocal={setLocal} onZone={setZone} />}
           </>}
           {tab === "tree" && <>

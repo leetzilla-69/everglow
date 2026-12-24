@@ -45,6 +45,16 @@ function Passcode({ slug, onOk }: { slug: string; onOk: () => void }) {
   );
 }
 
+/** Short greetings show in full. Long ones open on request, so they never cover the scene. */
+function Greeting({ text }: { text: string }) {
+  const [open, setOpen] = useState(false), long = text.length > 180 || text.split("\n").length > 4;
+  if (!text) return null;
+  return <div className="mt-2.5 max-w-md">
+    <p dir="auto" tabIndex={open ? 0 : undefined} className={`legible whitespace-pre-wrap break-words text-[1.0625rem] text-frost/90 ${long ? (open ? "max-h-[38dvh] overflow-y-auto overscroll-contain" : "line-clamp-3") : ""}`}>{text}</p>
+    {long && <button type="button" className="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Show less" : "Read it all"}</button>}
+  </div>;
+}
+
 type Mode = "idle" | "wrap" | "write" | "placing" | "done";
 function Space({ first, reload }: { first: PublicSpace; reload: () => void }) {
   const [space, setSpace] = useState(first);
@@ -104,7 +114,7 @@ function Space({ first, reload }: { first: PublicSpace; reload: () => void }) {
               </div>
             </div> : <div>
               <h1 className="legible break-words text-[clamp(2.4rem,10vw,3.6rem)]">{spaceTitle(space.event, space.recipientName)}</h1>
-              {space.greeting && <p className="legible mt-2.5 max-w-md break-words text-[1.0625rem] text-frost/90">{space.greeting}</p>}
+              <Greeting text={space.greeting} />
               <p className="mt-4 font-semibold">{n === 0 ? `Nothing ${ev.where} yet. Be the first.` : `${countOf(space.event, n)} ${ev.where}`}</p>
               {space.anytime ? <p className="mt-1 text-mist">{space.recipientName} can open each one as soon as it arrives.</p> : space.unlocked ? <p className="mt-1 text-mist">Opened on {formatInZone(space.unlockAt, space.timezone)}.</p>
                 : <><Countdown to={space.unlockAt} now={now} className="mt-2" /><p className="mt-1.5 text-sm text-mist">until {formatInZone(space.unlockAt, space.timezone)}</p></>}
