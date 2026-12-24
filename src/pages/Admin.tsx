@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { PrivacyEditor } from "@/components/admin/PrivacyEditor";
 import { Page } from "@/components/ui/Header";
 import { Icon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/Notice";
@@ -78,6 +79,7 @@ function People({ changed }: { changed: () => void }) {
 
 const occasion = (e: string) => EVENTS[e as EventId]?.name ?? e;
 const ACTIONS: Record<string, (t: string) => string> = {
+  privacy_edited: () => "Changed the privacy page", privacy_reset: () => "Put back the original privacy page",
   limit_greeting: (t) => `Set greetings to ${t} characters`, limit_message: (t) => `Set messages to ${t} characters`,
   occasion_on: (t) => `Turned on ${occasion(t)}`, occasion_off: (t) => `Turned off ${occasion(t)}`,
   space_removed: (t) => `Removed ${t}`, user_blocked: (t) => `Blocked ${t}`, user_unblocked: (t) => `Unblocked ${t}`,
@@ -96,7 +98,7 @@ function Limit({ limit, changed }: { limit: AdminOverview["limits"][number]; cha
   </form>;
 }
 
-type Tab = "limits" | "occasions" | "spaces" | "people" | "history";
+type Tab = "privacy" | "limits" | "occasions" | "spaces" | "people" | "history";
 export default function Admin() {
   const [data, set] = useState<AdminOverview | null>(null), [error, setError] = useState<ApiError | null>(null), [tab, setTab] = useState<Tab>("occasions"), [busy, setBusy] = useState(""), say = useToast();
   const load = useCallback(async () => { try { set(await api.admin.overview()); setError(null); } catch (e) { setError(e instanceof ApiError ? e : new ApiError(messageOf(e))); } }, []);
@@ -117,7 +119,7 @@ export default function Admin() {
       <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4 min-[900px]:gap-x-16">{figures.map(([n, label, week]) => (
         <div key={label} className="flex flex-col-reverse"><dt className="text-mist">{label}{week > 0 && `, ${week} this week`}</dt><dd className="font-display text-[2.4rem] leading-tight tabular-nums">{n.toLocaleString("en")}</dd></div>))}</dl>
       <div role="tablist" className="no-bar -mx-5 mt-7 flex gap-1 overflow-x-auto border-b border-line/50 px-3">
-        {([["occasions", "Occasions"], ["spaces", "Spaces"], ["people", "People"], ["limits", "Limits"], ["history", "History"]] as const).map(([id, l]) => <button key={id} role="tab" id={`at-${id}`} aria-selected={tab === id} aria-controls="apanel" onClick={() => setTab(id)} className={`relative min-h-13 shrink-0 px-2.5 font-semibold ${tab === id ? "text-candle after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2px] after:bg-candle" : "text-mist hover:text-frost"}`}>{l}</button>)}
+        {([["occasions", "Occasions"], ["spaces", "Spaces"], ["people", "People"], ["limits", "Limits"], ["privacy", "Privacy page"], ["history", "History"]] as const).map(([id, l]) => <button key={id} role="tab" id={`at-${id}`} aria-selected={tab === id} aria-controls="apanel" onClick={() => setTab(id)} className={`relative min-h-13 shrink-0 px-2.5 font-semibold ${tab === id ? "text-candle after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2px] after:bg-candle" : "text-mist hover:text-frost"}`}>{l}</button>)}
       </div>
       <div role="tabpanel" id="apanel" aria-labelledby={`at-${tab}`} className="mt-5 max-w-3xl">
         {tab === "occasions" && <>
@@ -127,6 +129,7 @@ export default function Admin() {
         {tab === "spaces" && <Spaces changed={load} />}
         {tab === "people" && <People changed={load} />}
         {tab === "limits" && <><p className="text-mist">Lowering a limit doesn’t shorten anything already written.</p>{data.limits.map((l) => <Limit key={l.key} limit={l} changed={load} />)}</>}
+        {tab === "privacy" && <PrivacyEditor changed={load} />}
         {tab === "history" && (data.log.length ? <ul>{data.log.map((l) => <li key={l.id} className="flex flex-wrap justify-between gap-x-6 border-b border-line/50 py-3"><span className="min-w-0 break-words">{(ACTIONS[l.action] ?? ((t: string) => `${l.action}: ${t}`))(l.target)}</span><span className="text-mist">{formatDay(l.at)}</span></li>)}</ul> : <p className="text-mist">Nothing yet. What you change here is listed, so you can look back.</p>)}
       </div>
     </Page>

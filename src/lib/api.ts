@@ -1,7 +1,7 @@
 import { appearanceSchema, designSchema, type Appearance, type Design } from "./design";
 import { EVENTS, type EventId } from "./events";
 import { NOT_CONNECTED, supabase } from "./supabase";
-import type { AdminOverview, AdminSpace, AdminUser, Keepsake, OpenedGift, OwnerSpace, SpaceSummary, Visit } from "./types";
+import type { AdminOverview, AdminSpace, AdminUser, Keepsake, OpenedGift, OwnerSpace, PageSection, SpaceSummary, Visit } from "./types";
 
 export class ApiError extends Error {
   constructor(message: string, public code?: string) { super(message); }
@@ -88,6 +88,7 @@ export const api = {
   claim: (token: string) => call<string>("claim_space", { p_token: token }),
   occasions: () => call<string[]>("get_occasions"),
   limits: () => call<{ greeting: number; message: number }>("get_limits"),
+  privacy: () => call<{ sections: PageSection[]; updatedAt: string } | null>("get_privacy"),
   amIAdmin: () => call<boolean>("am_i_admin"),
   admin: {
     overview: () => call<AdminOverview>("admin_overview"),
@@ -95,6 +96,7 @@ export const api = {
     users: (search: string, offset: number) => call<AdminUser[]>("admin_users", { p_search: search, p_offset: offset }),
     setOccasion: (event: string, on: boolean) => call<void>("admin_set_occasion", { p_event: event, p_on: on }),
     setLimit: (key: string, value: number) => call<void>("admin_set_limit", { p_key: key, p_value: value }),
+    setPrivacy: (sections: PageSection[] | null) => call<void>("admin_set_privacy", { p_sections: sections }),
     setBlocked: (id: string, on: boolean) => call<void>("admin_set_blocked", { p_user: id, p_on: on }),
     async removeSpace(id: string) { await removePictures(await call<string[]>("admin_space_pictures", { p_id: id })); await call<void>("admin_remove_space", { p_id: id }); },
   },

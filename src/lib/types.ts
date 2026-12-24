@@ -23,5 +23,6 @@ export type AdminOverview = {
 };
 export type AdminSpace = { id: string; slug: string; event: EventId; recipientName: string; greeting: string; owner: string; visibility: string; unlockAt: string; anytime: boolean; timezone: string; createdAt: string; count: number };
 export type AdminUser = { id: string; email: string; name: string | null; createdAt: string; lastSeen: string | null; blocked: boolean; admin: boolean; spaces: number };
+export type PageSection = { title: string; text: string };
 export type OpenedGift = { id: string; slot: number; appearance: Appearance; from: string | null; message: string; imagePath: string | null; favourite: boolean; reply: string | null; createdAt: string; openedAt: string };
 export type Keepsake = { event: EventId; recipientName: string; appearance: Appearance; slug: string; unlockAt: string; timezone: string; serverNow: string; opened: boolean; reply: string | null };

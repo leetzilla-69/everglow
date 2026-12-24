@@ -1,13 +1,15 @@
+import { useEffect, useState } from "react";
 import { Page } from "@/components/ui/Header";
+import { api } from "@/lib/api";
+import { DEFAULT_PRIVACY } from "@/lib/privacy";
+import { supabase } from "@/lib/supabase";
+import { formatDay } from "@/lib/time";
+import type { PageSection } from "@/lib/types";
 
-const parts: [string, string][] = [
-  ["What’s stored", "Your name, email address and an encrypted form of your password if you make an account. For each gift: the message, the name you typed, your picture if you added one, and how it was wrapped."],
-  ["Who can read a message", "If a space has an opening day, nobody can before it, not even the owner. After that, or at any time in a space set to open any time, only the person the space belongs to. Whoever runs this site’s database has the technical ability to see what’s in it, as with any website."],
-  ["If you leave a gift", "You don’t need an account. An anonymous gift is saved with no name at all. A random label is kept in your browser so the space can count one gift per person, and your network address is scrambled and used only to stop spam."],
-  ["Pictures", "They’re shrunk on your phone before upload, which also removes the location a camera may have saved in them."],
-  ["No tracking", "There are no adverts, no analytics and no third-party trackers."],
-  ["Deleting", "Owners can delete a gift, a space or their whole account at any time. It’s removed straight away."],
-];
 export default function Privacy() {
-  return <Page><h1 className="pt-4 text-[2.8rem]">Privacy</h1><dl className="mt-6 space-y-6">{parts.map(([t, d]) => <div key={t}><dt className="font-display text-[1.45rem]">{t}</dt><dd className="mt-1 text-frost/85">{d}</dd></div>)}</dl></Page>;
+  const [page, set] = useState<{ sections: PageSection[]; updatedAt: string | null } | null>(supabase ? null : { sections: DEFAULT_PRIVACY, updatedAt: null });
+  useEffect(() => { if (supabase) api.privacy().then((p) => set(p ?? { sections: DEFAULT_PRIVACY, updatedAt: null }), () => set({ sections: DEFAULT_PRIVACY, updatedAt: null })); }, []);
+  return <Page><h1 className="pt-4 text-[2.8rem]">Privacy</h1>
+    {page?.updatedAt && <p className="mt-1 text-mist">Last changed on {formatDay(page.updatedAt)}</p>}
+    <dl className="mt-6 space-y-6">{page?.sections.map((s, i) => <div key={i}><dt dir="auto" className="break-words font-display text-[1.45rem]">{s.title}</dt><dd dir="auto" className="mt-1 whitespace-pre-wrap break-words text-frost/85">{s.text}</dd></div>)}</dl></Page>;
 }
