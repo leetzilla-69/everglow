@@ -8,8 +8,8 @@ const watch = (p: Page, errors: string[]) => {
   p.on("pageerror", (e) => errors.push(`page: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()} ${m.location().url}`); });
 };
-// Software rendering is slow; let animations catch up with the clock.
-const fast = (p: Page) => p.addInitScript(() => { (globalThis as { __everglowStep?: number }).__everglowStep = 1.5; });
+// Software rendering is slow: draw the scene small, and let animations catch up with the clock.
+const fast = (p: Page) => p.addInitScript(() => { (globalThis as { __everglowStep?: number }).__everglowStep = 1.5; Object.defineProperty(window, "devicePixelRatio", { value: 0.4 }); });
 
 test("the whole journey on a phone: make, share, leave gifts, wait, open, keep", async ({ browser }) => {
   sql("truncate private.rate_limits");
@@ -21,10 +21,10 @@ test("the whole journey on a phone: make, share, leave gifts, wait, open, keep",
 
   await owner.getByLabel("Your name").fill("Aina"); await owner.waitForTimeout(3000); await shot(owner, "02-studio");
   await owner.getByRole("tab", { name: "Tree" }).click();
-  await owner.getByRole("radio", { name: "Spiral" }).check(); await owner.getByRole("radio", { name: "Fir", exact: true }).check();
+  await owner.getByRole("radio", { name: "Spiral" }).check(); await owner.getByRole("group", { name: "Shape" }).getByLabel("Fir").check();
   await expect(owner.getByRole("button", { name: "Undo" })).toBeEnabled();
   await owner.getByRole("button", { name: "Undo" }).click(); await expect(owner.getByRole("radio", { name: "Spiral" })).toBeChecked();
-  await owner.getByRole("button", { name: "Redo" }).click(); await expect(owner.getByRole("radio", { name: "Fir", exact: true })).toBeChecked();
+  await owner.getByRole("button", { name: "Redo" }).click(); await expect(owner.getByRole("group", { name: "Shape" }).getByLabel("Fir")).toBeChecked();
   await owner.getByRole("button", { name: "Surprise me" }).click(); await owner.getByRole("button", { name: "Reset the decorations" }).click();
   await owner.getByRole("button", { name: "Save and get the link" }).click();
   const auth = owner.getByRole("dialog", { name: "Keep it safe" });

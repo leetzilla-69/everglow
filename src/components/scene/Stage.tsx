@@ -149,7 +149,7 @@ export default function Stage(p: StageProps) {
   return (
     <Canvas shadows="percentage" dpr={dpr} camera={{ fov: FOV, near: 0.1, far: 140, position: [0, 3, 12] }} gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; }} style={{ touchAction: "pan-y" }}>
-      <Governor lower={() => setDpr((d) => Math.max(1, d - 0.25))} />
+      <Governor lower={() => setDpr((d) => Math.min(d, Math.max(1, d - 0.25)))} />
       <Rig event={p.event} design={p.design} inset={p.inset} held={p.held} />
       <Environment resolution={128} frames={1}>
         <color attach="background" args={["#0a0f1e"]} />
