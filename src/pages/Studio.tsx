@@ -92,7 +92,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
 
   return (
     <main className="fixed inset-0 overflow-hidden">
-      <Scene event={event} design={d} gifts={[]} inset={inset} />
+      <Scene event={event} design={d} gifts={[]} inset={{ ...inset, top: 78 }} />
       <TopBar left={<Link to={existing ? `/my/space/?id=${existing.id}` : "/"} className="icon-btn" aria-label="Back"><Icon name="back" /></Link>}>
         <button className="icon-btn" aria-label="Undo" disabled={!h.past.length} onClick={() => dispatch({ type: "undo" })}><Icon name="undo" /></button>
         <button className="icon-btn" aria-label="Redo" disabled={!h.next.length} onClick={() => dispatch({ type: "redo" })}><Icon name="redo" /></button>
