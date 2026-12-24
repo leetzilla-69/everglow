@@ -29,7 +29,7 @@ export function wrapText(g: CanvasRenderingContext2D, text: string, width: numbe
 
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
-type Info = { event: EventId; recipientName: string; greeting: string; unlockAt: string; timezone: string; url: string };
+type Info = { event: EventId; recipientName: string; greeting: string; unlockAt: string; timezone: string; anytime: boolean; url: string };
 /** Draws the invitation: a photograph of the live scene, the greeting and a code to scan. */
 export async function drawInvitation(shutter: Shutter | null, info: Info, format: "story" | "square"): Promise<Blob> {
   const W = 1080, H = format === "story" ? 1920 : 1080;
@@ -58,7 +58,7 @@ export async function drawInvitation(shutter: Shutter | null, info: Info, format
   g.drawImage(code, pad, qrY, qr, qr);
   g.fillStyle = "#ffc27a"; g.font = `600 36px ${SANS}`; g.fillText(`Leave a ${EVENTS[info.event].gift}`, pad + qr + 36, qrY + 58);
   g.fillStyle = "#c4cee3"; g.font = `400 30px ${SANS}`;
-  wrapText(g, `Sealed until ${formatInZone(info.unlockAt, info.timezone)}`, textW - qr - 36).slice(0, 2).forEach((l, i) => g.fillText(l, pad + qr + 36, qrY + 108 + i * 40));
+  wrapText(g, info.anytime ? `Only ${info.recipientName} can open it` : `Sealed until ${formatInZone(info.unlockAt, info.timezone)}`, textW - qr - 36).slice(0, 2).forEach((l, i) => g.fillText(l, pad + qr + 36, qrY + 108 + i * 40));
   g.fillStyle = "#e3eaf7"; g.font = `500 26px ${SANS}`; g.fillText(info.url.replace(/^https?:\/\//, ""), pad + qr + 36, qrY + qr - 8, textW - qr - 36);
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("The card could not be drawn."))), "image/png"));
 }

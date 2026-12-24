@@ -68,7 +68,7 @@ export const api = {
     const s = await call<OwnerSpace | null>("owner_space", { p_id: id });
     return s && { ...s, design: safeDesign(s.design, s.event), gifts: withLooks(s.gifts, s.event) };
   },
-  createSpace: (p: { event: EventId; forOther: boolean; recipientName: string; greeting: string; design: Design; unlockLocal: string; timezone: string }) => call<string>("create_space", { p }),
+  createSpace: (p: { event: EventId; forOther: boolean; recipientName: string; greeting: string; design: Design; openAnytime: boolean; unlockLocal: string; timezone: string }) => call<string>("create_space", { p }),
   updateSpace: (id: string, p: Record<string, unknown>) => call<void>("update_space", { p_id: id, p }),
   async deleteSpace(s: OwnerSpace) {
     await removePictures(s.gifts.flatMap((g) => g.imagePath ?? []));

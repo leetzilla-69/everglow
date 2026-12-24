@@ -5,7 +5,7 @@ import type { Appearance } from "@/lib/design";
 import type { EventId } from "@/lib/events";
 import type { StageGift } from "@/lib/types";
 import { giftHeight, giftMerged, giftParts, ribbonMaterial, wrapMaterial } from "./gift-geometry";
-import { placeFor } from "./placement";
+import { JAR_TOP, cork, placeFor } from "./placement";
 import { canvasTexture, clamp01, glowTexture, lerp, once, outBack, reducedMotion, smooth } from "./util";
 
 const blob = () => once("blob", () => canvasTexture(64, 64, (g) => {
@@ -88,7 +88,7 @@ export function HeldGift({ held, event, onSettled, onOpened }: { held: Held; eve
   const bow = useRef<THREE.Group>(null), bands = useRef<(THREE.Group | null)[]>([]), glow = useRef<THREE.Mesh>(null), halo = useRef<THREE.Sprite>(null);
   const sparks = useRef<THREE.Points>(null);
   const s = useRef({ t: 0, phase: "" as string, yaw: -0.5, vel: 0, pitch: 0.32, drag: false, done: false, from: new THREE.Vector3(), fromScale: 0.4, pop: 0, seen: 0 });
-  const letter = shape === "envelope";
+  const letter = shape === "envelope", jar = event === "newyear";
   const quick = reducedMotion();
 
   const seeds = useMemo(() => Array.from({ length: N }, () => ({ a: Math.random() * 6.28, r: 0.2 + Math.random() * 0.9, up: 1 + Math.random() * 2.2, d: Math.random() * 0.5 })), []);
@@ -98,6 +98,7 @@ export function HeldGift({ held, event, onSettled, onOpened }: { held: Held; eve
     return g;
   }, []);
   useEffect(() => () => sparkGeo.dispose(), [sparkGeo]);
+  useEffect(() => () => { cork.open = 0; }, []);
   useEffect(() => () => { handLights().light.intensity = 0; }, []);
   useEffect(() => { s.current.pop = 1; }, [shape, ribbon, wrap]);
 
@@ -116,7 +117,7 @@ export function HeldGift({ held, event, onSettled, onOpened }: { held: Held; eve
     return () => { el.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
   }, [gl]);
 
-  const tmp = useMemo(() => ({ hand: new THREE.Vector3(), dir: new THREE.Vector3(), up: new THREE.Vector3(), q: new THREE.Quaternion(), slotQ: new THREE.Quaternion(), e: new THREE.Euler() }), []);
+  const tmp = useMemo(() => ({ hand: new THREE.Vector3(), top: new THREE.Vector3(), dir: new THREE.Vector3(), up: new THREE.Vector3(), q: new THREE.Quaternion(), slotQ: new THREE.Quaternion(), e: new THREE.Euler() }), []);
 
   useFrame(({ clock }, rawDt) => {
     const st = s.current, dt = Math.min(rawDt, stepLimit()), g = root.current;
@@ -143,6 +144,20 @@ export function HeldGift({ held, event, onSettled, onOpened }: { held: Held; eve
     if (held.phase === "turn") {
       const k = smooth(0, 0.7, st.seen);
       g.position.copy(tmp.hand).addScaledVector(tmp.up, (1 - k) * -1.5); g.quaternion.copy(tmp.q); g.scale.setScalar(size * lerp(0.6, 1, k) * pop);
+    } else if (jar && held.phase !== "open") {
+      // Through the top: hand to jar when leaving a wish, jar to hand when opening one.
+      const into = held.phase === "place", k = smooth(0, into ? 1.9 : 1.5, st.t);
+      if (!into && st.t < 0.06) { st.from.set(place.x, place.y, place.z); st.fromScale = place.scale; }
+      const a = st.from, b = into ? tmp.dir.set(place.x, place.y, place.z) : tmp.hand, turn = 0.5, small = place.scale;
+      tmp.top.set(0, JAR_TOP, 0);
+      if (k < turn) g.position.lerpVectors(a, tmp.top, smooth(0, turn, k)); else g.position.lerpVectors(tmp.top, b, smooth(turn, 1, k));
+      const atTop = lerp(small, st.fromScale, 0.15), s1 = into ? st.fromScale : small, s2 = into ? small : size;
+      g.scale.setScalar(k < turn ? lerp(s1, atTop, smooth(0, turn, k)) : lerp(atTop, s2, smooth(turn, 1, k)));
+      tmp.slotQ.setFromEuler(tmp.e.set(0, place.turn, 0));
+      if (into) g.quaternion.copy(tmp.q).slerp(tmp.slotQ, k); else g.quaternion.copy(tmp.slotQ).slerp(tmp.q, k);
+      cork.open = k > 0.02 && k < (into ? 0.96 : 0.8) ? 1 : 0;
+      if (into) { st.yaw = lerp(st.yaw, 0, clamp01(dt * 5 * k)); st.pitch = lerp(st.pitch, 0, clamp01(dt * 5 * k)); if (k === 1) { st.yaw = 0; st.pitch = 0; } } else st.yaw = lerp(st.yaw, -0.45, dt * 2);
+      if (k >= 1 && !st.done) { st.done = true; onSettled?.(); }
     } else if (held.phase === "lift" || held.phase === "open") {
       const k = held.phase === "lift" ? smooth(0, 1.1, st.t) : 1;
       if (held.phase === "lift" && st.t < 0.06) { st.from.set(place.x, place.y, place.z); st.fromScale = place.scale; }

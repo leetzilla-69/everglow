@@ -16,7 +16,7 @@ function sheet(): [HTMLCanvasElement, G] {
 }
 
 /** Pages are drawn with the browser's own text engine, so every script and emoji prints correctly. */
-export async function buildBook(info: { event: EventId; recipientName: string; unlockAt: string; timezone: string }, gifts: OpenedGift[], progress: (n: number) => void): Promise<Blob> {
+export async function buildBook(info: { event: EventId; recipientName: string; unlockAt: string; timezone: string; anytime: boolean }, gifts: OpenedGift[], progress: (n: number) => void): Promise<Blob> {
   await Promise.all([`500 40px ${DISPLAY}`, `400 40px ${DISPLAY}`, `400 30px ${SANS}`, `400 80px "La Belle Aurore"`].map((f) => document.fonts.load(f)));
   const pdf = await PDFDocument.create(), title = spaceTitle(info.event, info.recipientName);
   pdf.setTitle(title); pdf.setCreator("Everglow");
@@ -29,7 +29,7 @@ export async function buildBook(info: { event: EventId; recipientName: string; u
     g.drawImage(pic, (W - pic.width * k) / 2, (H - pic.height * k) / 2, pic.width * k, pic.height * k);
     const f = g.createLinearGradient(0, H * 0.55, 0, H); f.addColorStop(0, "rgba(6,10,24,0)"); f.addColorStop(0.7, "rgba(6,10,24,.92)"); g.fillStyle = f; g.fillRect(0, 0, W, H);
     g.fillStyle = "#e3eaf7"; g.font = `500 118px ${DISPLAY}`; const l = wrapText(g, title, W - M * 2); let y = H - 260 - (l.length - 1) * 122; for (const t of l) { g.fillText(t, M, y); y += 122; }
-    g.font = `400 38px ${SANS}`; g.fillStyle = "#ffc27a"; g.fillText(`${gifts.length} ${gifts.length === 1 ? EVENTS[info.event].gift : EVENTS[info.event].gifts}, opened ${formatDay(info.unlockAt, info.timezone)}`, M, H - 150);
+    g.font = `400 38px ${SANS}`; g.fillStyle = "#ffc27a"; g.fillText(`${gifts.length} ${gifts.length === 1 ? EVENTS[info.event].gift : EVENTS[info.event].gifts}${info.anytime ? "" : `, opened ${formatDay(info.unlockAt, info.timezone)}`}`, M, H - 150);
     await add(c);
   }
   let page = 1;

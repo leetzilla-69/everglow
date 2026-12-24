@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Design } from "@/lib/design";
 import type { EventId } from "@/lib/events";
 import { Fairy } from "./Fairy";
-import { SHELF } from "./placement";
+import { SHELF, cork } from "./placement";
 import { Tree } from "./Tree";
 import { GOLDEN, canvasTexture, glowTexture, lerp, once, rng, shade } from "./util";
 
@@ -140,6 +140,12 @@ function Cake({ design }: P) {
 
 function Jar({ design, count }: P) {
   const profile = useMemo(() => [[0, 0.05], [0.82, 0.05], [0.95, 0.16], [0.98, 0.4], [0.98, 2.05], [0.9, 2.35], [0.68, 2.55], [0.66, 2.72], [0.74, 2.78]].map(([x, y]) => new THREE.Vector2(x, y)), []);
+  const lid = useRef<THREE.Mesh>(null);
+  useFrame((_, dt) => {
+    const m = lid.current; if (!m) return;
+    const k = THREE.MathUtils.damp(m.userData.k ?? 0, cork.open, 9, Math.min(dt, 0.1)); m.userData.k = k;
+    m.position.set(k * 1.25, 2.93 + Math.sin(k * Math.PI * 0.5) * 0.75, 0); m.rotation.z = -k * 0.75;
+  });
   const glass = useMemo(() => new THREE.LatheGeometry(new THREE.SplineCurve(profile).getPoints(60), 64), [profile]);
   const base = useMemo(() => { const r = rng(17); return Array.from({ length: 160 }, () => ({ a: r() * 6.28, r: Math.sqrt(r()) * 0.76, y: 0.35 + r() * 1.85, s: 0.4 + r(), p: r() * 6.28 })); }, []);
   const shown = Math.min(150, Math.max(count, 1));
@@ -158,7 +164,7 @@ function Jar({ design, count }: P) {
       <mesh geometry={glass} scale={1.004} renderOrder={2}>
         <shaderMaterial transparent depthWrite={false} blending={THREE.AdditiveBlending} vertexShader="varying float f; void main(){ vec3 n = normalize(normalMatrix*normal); vec4 p = modelViewMatrix*vec4(position,1.); f = pow(1.-abs(dot(n, normalize(-p.xyz))), 3.); gl_Position = projectionMatrix*p; }" fragmentShader="varying float f; void main(){ gl_FragColor = vec4(vec3(.75,.88,1.)*f*.75, 1.); }" />
       </mesh>
-      <mesh position={[0, 2.93, 0]} castShadow><cylinderGeometry args={[0.72, 0.62, 0.42, 40]} /><meshStandardMaterial color="#a97c4c" roughness={0.95} /></mesh>
+      <mesh ref={lid} position={[0, 2.93, 0]}><cylinderGeometry args={[0.72, 0.62, 0.42, 40]} /><meshStandardMaterial color="#a97c4c" roughness={0.95} /></mesh>
       <mesh position={[0, 2.62, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.7, 0.028, 10, 60]} /><meshStandardMaterial color={design.tint} roughness={0.6} /></mesh>
       <Fairy points={ring} lights={design.lights} size={0.7} />
       <pointLight position={[0, 1.2, 0]} color={design.tint} intensity={4 + Math.min(10, shown * 0.6)} distance={6} />

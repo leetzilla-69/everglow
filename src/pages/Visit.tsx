@@ -95,7 +95,7 @@ function Space({ first, reload }: { first: PublicSpace; reload: () => void }) {
             className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-night via-night/85 to-transparent px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-16 min-[900px]:right-auto min-[900px]:top-0 min-[900px]:flex min-[900px]:w-[30rem] min-[900px]:flex-col min-[900px]:justify-end min-[900px]:bg-gradient-to-r min-[900px]:pb-12 min-[900px]:pl-10">
             {mode === "done" ? <div>
               <h1 className="legible text-[2.3rem]">It’s {ev.where}.</h1>
-              <p className="mt-2 text-frost/90">{space.recipientName} can’t open it before {formatInZone(space.unlockAt, space.timezone)}.</p>
+              <p className="mt-2 text-frost/90">{space.anytime ? `${space.recipientName} can open it whenever they like.` : `${space.recipientName} can’t open it before ${formatInZone(space.unlockAt, space.timezone)}.`}</p>
               <p className="mt-3 text-mist">Keep your private link. It shows when your {ev.gift} is opened and any reply.</p>
               <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <button className="tag flex-1" onClick={async () => { try { await copy(keepsake); say("Your private link is copied"); } catch (e) { say((e as Error).message, "error"); } }}>Copy my link</button>
@@ -106,7 +106,7 @@ function Space({ first, reload }: { first: PublicSpace; reload: () => void }) {
               <h1 className="legible break-words text-[clamp(2.4rem,10vw,3.6rem)]">{spaceTitle(space.event, space.recipientName)}</h1>
               {space.greeting && <p className="legible mt-2.5 max-w-md break-words text-[1.0625rem] text-frost/90">{space.greeting}</p>}
               <p className="mt-4 font-semibold">{n === 0 ? `Nothing ${ev.where} yet. Be the first.` : `${countOf(space.event, n)} ${ev.where}`}</p>
-              {space.unlocked ? <p className="mt-1 text-mist">Opened on {formatInZone(space.unlockAt, space.timezone)}.</p>
+              {space.anytime ? <p className="mt-1 text-mist">{space.recipientName} can open each one as soon as it arrives.</p> : space.unlocked ? <p className="mt-1 text-mist">Opened on {formatInZone(space.unlockAt, space.timezone)}.</p>
                 : <><Countdown to={space.unlockAt} now={now} className="mt-2" /><p className="mt-1.5 text-sm text-mist">until {formatInZone(space.unlockAt, space.timezone)}</p></>}
               <div className="mt-5 flex items-center gap-6">
                 {space.accepting ? <button className="tag flex-1" onClick={begin} disabled={busy}>Leave a {ev.gift}</button> : <p className="flex-1 text-mist">This space isn’t taking new {ev.gifts}.</p>}

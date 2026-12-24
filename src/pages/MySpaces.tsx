@@ -10,7 +10,7 @@ import type { SpaceSummary } from "@/lib/types";
 
 function Row({ s, now }: { s: SpaceSummary; now: number }) {
   const t = split(new Date(s.unlockAt).getTime() - now), left = s.count - s.opened;
-  const when = s.unlocked ? (s.count === 0 ? `The day was ${formatDay(s.unlockAt, s.timezone)}` : left ? `${countOf(s.event, left)} to open` : "All opened")
+  const when = s.unlocked ? (s.count === 0 ? s.anytime ? "Waiting for the first one" : `The day was ${formatDay(s.unlockAt, s.timezone)}` : left ? `${countOf(s.event, left)} to open` : "All opened")
     : t.days ? `Opens in ${t.days} ${t.days === 1 ? "day" : "days"}` : `Opens in ${t.hours} h ${t.minutes} min`;
   return (
     <li className="border-b border-line/50">

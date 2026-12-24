@@ -9,7 +9,7 @@ import { defaultLocal } from "@/lib/time";
 import type { OwnerSpace } from "@/lib/types";
 import { ApiError, api, messageOf } from "@/lib/api";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { DateFields } from "@/components/ui/DateFields";
+import { OpeningFields } from "@/components/ui/DateFields";
 import { Choices, Field, Group, Palettes, Slider, Swatches } from "@/components/ui/controls";
 import { TopBar } from "@/components/ui/Header";
 import { Icon } from "@/components/ui/icons";
@@ -43,7 +43,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
   const d = h.now, shown = useDeferredValue(d); // Sliders stay smooth while the tree rebuilds.
   const [tab, setTab] = useState<Tab>(existing ? (isTree ? "tree" : "trim") : "about");
   const [name, setName] = useState(existing?.recipientName ?? ""), [greeting, setGreeting] = useState(existing?.greeting ?? ev.greeting);
-  const [forOther, setForOther] = useState(false), [zone, setZone] = useState(existing?.timezone ?? ""), [local, setLocal] = useState("");
+  const [forOther, setForOther] = useState(false), [anytime, setAnytime] = useState(false), [zone, setZone] = useState(existing?.timezone ?? ""), [local, setLocal] = useState("");
   const [nameError, setNameError] = useState(""), [busy, setBusy] = useState(false), [auth, setAuth] = useState(false);
   const [panel, inset] = usePanelInset();
 
@@ -54,7 +54,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
     try {
       const raw = sessionStorage.getItem(DRAFT); sessionStorage.removeItem(DRAFT);
       const s = raw && JSON.parse(raw), design = s && designSchema.safeParse(s.design);
-      if (s && design?.success) { setEvent(s.event); setName(s.name); setGreeting(s.greeting); setForOther(s.forOther); setZone(s.zone); setLocal(s.local); dispatch({ type: "load", design: design.data }); return; }
+      if (s && design?.success) { setEvent(s.event); setName(s.name); setGreeting(s.greeting); setForOther(s.forOther); setAnytime(Boolean(s.anytime)); setZone(s.zone); setLocal(s.local); dispatch({ type: "load", design: design.data }); return; }
     } catch {}
     setZone(tz); setLocal(defaultLocal(EVENTS[initialEvent].date, tz));
   }, [existing, initialEvent]);
@@ -80,7 +80,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
         await api.updateSpace(existing.id, { design: d, recipientName: name.trim(), greeting });
         go(`/my/space/?id=${existing.id}`);
       } else {
-        const id = await api.createSpace({ event, forOther, recipientName: name.trim(), greeting, design: d, unlockLocal: local, timezone: zone });
+        const id = await api.createSpace({ event, forOther, recipientName: name.trim(), greeting, design: d, openAnytime: anytime, unlockLocal: local, timezone: zone });
         go(`/my/space/?id=${id}&new=1`, { replace: true });
       }
     } catch (e) {
@@ -117,7 +117,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
             </>}
             <Field label={forOther ? "Their name" : existing ? "Name on it" : "Your name"} error={nameError}>{(id, by) => <input id={id} aria-describedby={by} aria-invalid={Boolean(nameError)} className="field" value={name} maxLength={40} autoComplete="off" onChange={(e) => { setName(e.target.value); setNameError(""); }} />}</Field>
             <Field label="Greeting for visitors" hint={`${200 - greeting.length} characters left`}>{(id, by) => <textarea id={id} aria-describedby={by} className="field resize-none" rows={2} maxLength={200} value={greeting} onChange={(e) => setGreeting(e.target.value)} />}</Field>
-            {!existing && <DateFields local={local} zone={zone} onLocal={setLocal} onZone={setZone} />}
+            {!existing && <OpeningFields anytime={anytime} onAnytime={setAnytime} name={forOther ? "They" : "You"} local={local} zone={zone} onLocal={setLocal} onZone={setZone} />}
           </>}
           {tab === "tree" && <>
             <Group label="Shape"><Choices name="shape" value={d.tree.shape} options={opts(TREE_SHAPES)} onChange={(shape) => set({ tree: { ...d.tree, shape } })} /></Group>
@@ -166,7 +166,7 @@ export function Studio({ initialEvent, existing }: { initialEvent: EventId; exis
       <Sheet open={auth} onClose={() => setAuth(false)} title="Keep it safe" tall>
         <p className="pb-2 text-mist">An account is how you, and only you, get back in to open the {ev.gifts}.</p>
         <AuthForm next={`/create/?event=${event}`} onDone={() => { setAuth(false); void save(); }}
-          beforeRedirect={() => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ event, name, greeting, forOther, zone, local, design: d })); } catch {} }} />
+          beforeRedirect={() => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ event, name, greeting, forOther, anytime, zone, local, design: d })); } catch {} }} />
       </Sheet>
     </main>
   );

@@ -22,7 +22,7 @@ export async function copy(text: string) {
 export function ShareSheet({ open, onClose, space, shutter, panelRef }: { open: boolean; onClose: () => void; space: OwnerSpace; shutter: React.RefObject<Shutter | null>; panelRef?: (el: HTMLElement | null) => void }) {
   const say = useToast(), ev = EVENTS[space.event];
   const url = inviteUrl(space.event, space.slug), title = spaceTitle(space.event, space.recipientName);
-  const text = `${title}\n${space.greeting ? `${space.greeting}\n` : ""}Leave a ${ev.gift} here. Nobody can open it before ${formatInZone(space.unlockAt, space.timezone)}.\n${url}`;
+  const text = `${title}\n${space.greeting ? `${space.greeting}\n` : ""}Leave a ${ev.gift} here. ${space.anytime ? `Only ${space.recipientName} can open it.` : `Nobody can open it before ${formatInZone(space.unlockAt, space.timezone)}.`}\n${url}`;
   const [story, setStory] = useState<File | null>(null), [square, setSquare] = useState<Blob | null>(null), [claim, setClaim] = useState("");
   const preview = useMemo(() => (story ? URL.createObjectURL(story) : ""), [story]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);

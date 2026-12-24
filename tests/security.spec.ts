@@ -165,3 +165,18 @@ test("opening times follow the chosen time zone", async () => {
   await expect(space(me.c, { timezone: "Mars/Base" })).rejects.toBeTruthy();
   await expect(space(me.c, { unlockLocal: "2020-01-01T00:00" })).rejects.toBeTruthy();
 });
+
+test("'any time' opens at once, only for the owner, and can't be used to break an existing seal", async () => {
+  const me = await account(), other = await account(), s = await space(me.c, { openAnytime: true });
+  expect((await anon().rpc("get_space", { p_slug: s.slug })).data).toMatchObject({ anytime: true, unlocked: true, accepting: true });
+  expect((await leave(s.slug, { p_message: "Right now" })).error).toBeNull();
+  const id = (await me.c.from("gifts").select("id")).data![0].id;
+  expect((await other.c.rpc("open_gift", { p_id: id })).error?.hint).toBe("not_found");
+  expect((await me.c.rpc("open_gift", { p_id: id })).data.message).toBe("Right now");
+  const sealed = await space(me.c);
+  expect((await me.c.rpc("update_space", { p_id: sealed.id, p: { openAnytime: true } })).error).toBeNull();
+  expect((await me.c.rpc("update_space", { p_id: sealed.id, p: { openAnytime: false, unlockLocal: inMinutes(600), timezone: "UTC" } })).error).toBeNull();
+  expect((await me.c.rpc("owner_space", { p_id: sealed.id })).data).toMatchObject({ anytime: false, unlocked: false });
+  await leave(sealed.slug, { p_visitor: crypto.randomUUID() });
+  expect((await me.c.rpc("update_space", { p_id: sealed.id, p: { openAnytime: true } })).error?.hint).toBe("date_sealed");
+});

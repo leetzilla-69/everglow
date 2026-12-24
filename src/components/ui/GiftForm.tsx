@@ -44,7 +44,7 @@ export function GiftForm({ space, step, look, onLook, onStep, onClose, onSend, b
         <Group label="Ribbon"><Choices name="ribbon" value={look.ribbon} options={RIBBONS.map((s) => [s, LABELS[s]] as const)} onChange={(ribbon) => up({ ribbon })} /></Group>
         <Group label="Ribbon colour"><Swatches name="ribbon" value={look.ribbonColor} options={RIBBON_COLORS} onChange={(ribbonColor) => up({ ribbonColor })} /></Group>
       </> : <>
-        <Field label="Your message" error={missing === "message" ? "Write a message first." : undefined} hint={`${(2000 - d.message.length).toLocaleString("en")} characters left. Sealed until the day.`}>
+        <Field label="Your message" error={missing === "message" ? "Write a message first." : undefined} hint={`${(2000 - d.message.length).toLocaleString("en")} characters left. ${space.anytime ? `${space.recipientName} can open it straight away.` : "Sealed until the day."}`}>
           {(id, by) => <textarea id={id} aria-describedby={by} rows={5} maxLength={2000} dir="auto" placeholder={ev.prompt} value={d.message} onChange={(e) => { set({ ...d, message: e.target.value }); setMissing(""); }} className="field resize-none font-display text-[1.15rem] leading-relaxed" />}
         </Field>
         {!d.anonymous && <Field label="From" error={missing === "from" ? "Add your name, or send it anonymously." : undefined} hint={space.namesOnTags ? "Your name will show on the tag, where every visitor can read it." : "Only shown once it’s opened."}>

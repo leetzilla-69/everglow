@@ -57,7 +57,7 @@ export default function Landing() {
         <div className="mx-auto grid max-w-5xl gap-x-16 gap-y-10 px-6 py-20 min-[900px]:grid-cols-[1.1fr_1fr] min-[900px]:py-28">
           <h2 className="text-[clamp(2.1rem,8vw,3.6rem)]">A message is better when you have to wait for it.</h2>
           <ol className="space-y-7 text-[1.0625rem]">
-            {[["Decorate a place", "Pick an occasion, dress it, choose the day it opens. Make it for yourself or for someone else."],
+            {[["Decorate a place", "Pick an occasion, dress it, choose the day it opens, or let it be opened any time. Make it for yourself or for someone else."],
               ["Send the link", "WhatsApp, a story card, or a QR code on paper. Visitors don’t need an account."],
               ["Let it fill up", "Each friend wraps a box, writes up to 2,000 characters, adds a photo if they like, and watches it land."],
               ["Open them on the day", "One ribbon at a time. Reply, keep favourites, and save them all as a printed book."]].map(([t, d], i) => (
@@ -66,7 +66,7 @@ export default function Landing() {
           </ol>
           <div className="border-t border-sepia/25 pt-8 min-[900px]:col-span-2">
             <h3 className="text-[1.6rem]">The lock is real</h3>
-            <p className="mt-2 max-w-[60ch] text-sepia/85">The database refuses to hand over a message before the opening time, and it goes by its own clock. Changing the date on a phone does nothing. Once a gift has been left, the opening day can’t be brought forward either.</p>
+            <p className="mt-2 max-w-[60ch] text-sepia/85">If you choose a day, the database refuses to hand over a message before the opening time, and it goes by its own clock. Changing the date on a phone does nothing. Once a gift has been left, the opening day can’t be brought forward either.</p>
             <Link to="/create/" className="mt-7 inline-flex min-h-12 items-center bg-sepia px-7 font-semibold text-paper transition-colors hover:bg-[#4d3524]">Make one now</Link>
           </div>
         </div>

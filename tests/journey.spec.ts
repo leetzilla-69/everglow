@@ -113,6 +113,19 @@ test("in 3D, a gift lands on its spot and opens in the hand", async ({ browser }
   expect(errors).toEqual([]);
 });
 
+test("a space set to 'any time' says so and opens straight away", async ({ browser }) => {
+  const errors: string[] = [], email = `a${Date.now()}@example.com`, o = await (await browser.newContext(phone)).newPage(); watch(o, errors); await flat(o);
+  await o.goto("create/"); await o.getByLabel("Your name").fill("Aina"); await o.getByRole("radio", { name: "Any time" }).check(); await expect(o.getByLabel("Opens on")).toHaveCount(0); await o.getByRole("radio", { name: "Any time" }).scrollIntoViewIfNeeded(); await shot(o, "16-anytime");
+  await o.getByRole("button", { name: "Save and get the link" }).click(); const auth = o.getByRole("dialog", { name: "Keep it safe" });
+  await auth.getByLabel("Your name").fill("Aina"); await auth.getByLabel("Email").fill(email); await auth.getByLabel("Password").fill("correct-horse-9"); await auth.getByRole("button", { name: "Create account" }).click();
+  const link = await o.getByLabel("Invitation link").inputValue(); await o.getByRole("dialog", { name: "Invite people" }).getByRole("button", { name: "Close" }).click();
+  const v = await (await browser.newContext(phone)).newPage(); watch(v, errors); await flat(v); await v.goto(link); await expect(v.getByText("Aina can open each one as soon as it arrives.")).toBeVisible();
+  await v.getByRole("button", { name: "Leave a gift" }).click(); await v.getByRole("button", { name: "Write the message" }).click(); await expect(v.getByText("Aina can open it straight away.")).toBeVisible();
+  await v.getByLabel("Your message").fill("No waiting"); await v.getByLabel("From", { exact: true }).fill("Ben"); await v.waitForTimeout(2600); await v.getByRole("button", { name: "Seal and leave it" }).click(); await expect(v.getByText("Aina can open it whenever they like.")).toBeVisible();
+  await o.reload(); await o.getByRole("button", { name: "Open a gift" }).click(); await o.getByRole("button", { name: "Untie the ribbon" }).click(); await expect(o.getByRole("dialog", { name: "Message from Ben" })).toContainText("No waiting");
+  expect(errors).toEqual([]);
+});
+
 test("every route survives a refresh, and unknown ones explain themselves", async ({ page }) => {
   for (const r of ["", "create/", "privacy/", "login/", "k/", "claim/", "t/newyear/?s=doesnotexist"]) { const res = await page.goto(`./${r}`); expect(res!.status(), r).toBe(200); await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${r} overflows`).toBe(true); }
   await expect(page.getByText("Nothing lives here")).toBeVisible();

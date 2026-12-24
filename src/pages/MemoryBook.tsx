@@ -35,7 +35,7 @@ export default function MemoryBook() {
   return (
     <Page wide nav={<Link to={`/my/space/?id=${space.id}`} className="quiet">Back to the {space.event === "christmas" ? "tree" : "space"}</Link>}>
       <h1 className="text-[clamp(2.6rem,9vw,4rem)]">Memory book</h1>
-      <p className="mt-2 text-mist">{spaceTitle(space.event, space.recipientName)}, {formatDay(space.unlockAt, space.timezone)}</p>
+      <p className="mt-2 text-mist">{spaceTitle(space.event, space.recipientName)}{space.anytime ? "" : `, ${formatDay(space.unlockAt, space.timezone)}`}</p>
       {!list.length ? <div className="mt-8 max-w-md text-[1.0625rem]"><p>{space.unlocked ? `Each ${ev.gift} you open is kept here.` : `Nothing here until the day. Each ${ev.gift} you open is kept in this book.`}</p><Link to={`/my/space/?id=${space.id}`} className="tag mt-7">{space.unlocked ? `Open a ${ev.gift}` : "Go back"}</Link></div> : <>
         <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3">
           <label className="flex min-w-[15rem] flex-1 items-center gap-2 border-b-[1.5px] border-line focus-within:border-candle"><Icon name="search" size={20} /><span className="sr-only">Search messages</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search names and messages" className="min-h-12 w-full bg-transparent outline-none placeholder:text-[#7886a8]" /></label>
