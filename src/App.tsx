@@ -2,6 +2,7 @@ import { MotionConfig } from "motion/react";
 import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router";
 import { Notice } from "./components/ui/Notice";
+import { SceneHost } from "./components/ui/Scene";
 import { ToastHost } from "./components/ui/Toast";
 import { AuthProvider, Private } from "./hooks/useAuth";
 import Landing from "./pages/Landing";
@@ -33,6 +34,7 @@ export default function App() {
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
         <AuthProvider><ToastHost>
           <Titles />
+          <SceneHost />
           <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
             <Routes>
               <Route path="/" element={<Landing />} />

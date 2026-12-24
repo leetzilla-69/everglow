@@ -2,7 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { Design } from "@/lib/design";
-import { reducedMotion } from "./util";
+import { once, reducedMotion } from "./util";
 
 const PATTERN = { steady: 0, twinkle: 1, chase: 2, breathe: 3, off: 4 } as const;
 
@@ -13,7 +13,7 @@ export function Fairy({ points, lights, size = 1 }: { points: THREE.Vector3[]; l
     g.setAttribute("aSeed", new THREE.Float32BufferAttribute(points.map((_, i) => i), 1));
     return g;
   }, [points]);
-  const mat = useMemo(() => new THREE.ShaderMaterial({
+  const mat = once("fairy", () => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
     uniforms: { t: { value: 0 }, mode: { value: 0 }, px: { value: 1 }, cols: { value: Array.from({ length: 5 }, () => new THREE.Color()) }, n: { value: 1 } },
     vertexShader: `
@@ -32,9 +32,8 @@ export function Fairy({ points, lights, size = 1 }: { points: THREE.Vector3[]; l
       varying vec3 c; varying float b;
       void main(){ float d = length(gl_PointCoord-.5)*2.; float core = smoothstep(.2,.03,d); float halo = pow(max(0.,1.-d),2.6);
         gl_FragColor = vec4(mix(c, vec3(1.), core*.75)*(core*1.8+halo*1.05)*b, 1.); }`,
-  }), []);
+  }));
   useEffect(() => () => geo.dispose(), [geo]);
-  useEffect(() => () => mat.dispose(), [mat]);
   mat.uniforms.mode.value = PATTERN[lights.pattern];
   mat.uniforms.n.value = lights.colors.length;
   lights.colors.forEach((c, i) => mat.uniforms.cols.value[i].set(c));

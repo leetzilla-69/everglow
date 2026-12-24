@@ -252,7 +252,7 @@ export function Tree({ design }: { design: Design }) {
     for (let i = 0; i < n; i++) { const t = 1 - Math.sqrt(1 - ((i + 0.5) / n) * 0.965); out.push(tree.surface(t, t * turns * Math.PI * 2 + r() * 0.2, 0.93 + r() * 0.08).add(new THREE.Vector3(0, -0.03, 0))); }
     return out;
   }, [tree, design.lights.amount]);
-  const warm = design.lights.colors[0], on = design.lights.pattern !== "off";
+  const on = design.lights.pattern !== "off";
   return (
     <group>
       <mesh position={[0, tree.H * 0.45, 0]} castShadow>
@@ -268,9 +268,8 @@ export function Tree({ design }: { design: Design }) {
       </mesh>
       <Ornaments o={design.ornaments} tree={tree} />
       <Fairy points={bulbs} lights={design.lights} size={1.3} />
-      {on && [0.7, 3.6].map((a, i) => (
-        <pointLight key={a} position={[Math.cos(a) * 1.7, 0.9 + i * 0.75, Math.sin(a) * 1.7]} color={design.lights.colors[i % design.lights.colors.length] ?? warm} intensity={2.2 * design.lights.amount} distance={3.6} />
-      ))}
+      {/* Always present, even when off: adding or removing a light recompiles every material. */}
+      <pointLight position={[-1.2, 2.1, 2.2]} color={design.lights.colors[0]} intensity={on ? 5 * design.lights.amount : 0} distance={4.6} />
       <Topper kind={design.topper} y={tree.H} />
     </group>
   );

@@ -3,11 +3,12 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
-import type { Design } from "@/lib/design";
+import { WRAPS, type Design } from "@/lib/design";
 import type { EventId } from "@/lib/events";
 import type { StageGift } from "@/lib/types";
 import { Centrepiece, focusHeight } from "./Centrepieces";
 import { HeldGift, RestingGift, handLights, type Held } from "./Gift";
+import { giftMerged, ribbonMaterial, wrapMaterial } from "./gift-geometry";
 import { World } from "./World";
 import { clamp01, quality, reducedMotion, smooth } from "./util";
 
@@ -25,7 +26,10 @@ export type StageProps = {
   finale?: number;
   /** Lets other code photograph the scene. */
   shutter?: React.RefObject<Shutter | null>;
-  onReady?: () => void;
+  /** Called with the occasion once its scene is compiled and on screen. */
+  onReady?: (event: EventId) => void;
+  /** False while no page shows the scene. Drawing stops; the compiled scene is kept. */
+  active?: boolean;
 };
 export type Shutter = (w: number, h: number) => HTMLCanvasElement;
 
@@ -115,15 +119,57 @@ function Finale({ run, colors }: { run: number; colors: string[] }) {
   );
 }
 
-function Tools({ shutter, onReady }: Pick<StageProps, "shutter" | "onReady">) {
-  const { gl, scene, camera, setFrameloop } = useThree();
-  const n = useRef(0);
-  useFrame(() => { if (++n.current === 3) onReady?.(); });
+/** What decides which shaders are needed. When it changes, drawing waits for them; the last frame stays up meanwhile. */
+const recipe = (p: StageProps) => [p.event, p.design.environment, p.design.floor, p.design.falling.kind, p.design.ornaments.kind, p.design.topper, p.design.objects.join()].join("|");
+
+/** Three.js drops a shader when its last user goes. Holding one extra use keeps it for the next scene. */
+function pin(gl: THREE.WebGLRenderer) {
+  for (const prog of (gl.info.programs ?? []) as unknown as { usedTimes: number; pinned?: boolean }[]) if (!prog.pinned) { prog.pinned = true; prog.usedTimes++; }
+}
+
+/** Compiles off the main thread and uploads textures before the first frame, so nothing stalls once things move. */
+function Warm({ stamp, onWarm }: { stamp: string; onWarm: (stamp: string) => void }) {
+  const { gl, scene, camera } = useThree();
+  useLayoutEffect(() => {
+    let live = true;
+    gl.debug.checkShaderErrors = import.meta.env.DEV; // Asking for errors forces a wait for each shader.
+    void (async () => {
+      await new Promise((r) => setTimeout(r)); // Let every part of the scene finish setting up: fog and lights change the shaders.
+      if (!live) return;
+      const late = new Promise((r) => setTimeout(r, 8000));
+      await Promise.race([gl.compileAsync(scene, camera).catch(() => {}), late]);
+      if (!live) return;
+      const seen = new Set<THREE.Texture>();
+      scene.traverse((o) => { for (const m of [(o as THREE.Mesh).material ?? []].flat()) for (const v of Object.values(m)) if (v instanceof THREE.CanvasTexture) seen.add(v); });
+      for (const t of seen) { gl.initTexture(t); await new Promise((r) => setTimeout(r)); if (!live) return; }
+      pin(gl); onWarm(stamp);
+    })();
+    return () => { live = false; };
+  }, [stamp, gl, scene, camera, onWarm]);
+  return null;
+}
+
+/** While nothing else is going on, prepares every kind of wrapping, so the first gift doesn't stutter. */
+function Prewarm({ go }: { go: boolean }) {
+  const { gl, scene, camera } = useThree();
   useEffect(() => {
-    const sync = () => setFrameloop(document.hidden ? "never" : "always");
-    document.addEventListener("visibilitychange", sync);
-    return () => document.removeEventListener("visibilitychange", sync);
-  }, [setFrameloop]);
+    if (!go) return;
+    const t = setTimeout(async () => {
+      const group = new THREE.Group();
+      for (const w of WRAPS) { const m = new THREE.Mesh(giftMerged("cube", "classic").wrap, wrapMaterial(w, "#1f356f")); m.castShadow = m.receiveShadow = true; group.add(m); await new Promise((r) => setTimeout(r, 30)); }
+      for (const r of ["classic", "twine"] as const) group.add(new THREE.Mesh(giftMerged("cube", r).tie, ribbonMaterial(r, "#d2a24a")));
+      await gl.compileAsync(group, camera, scene).catch(() => {}); pin(gl);
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [go, gl, scene, camera]);
+  return null;
+}
+
+function Tools({ shutter, onReady, event }: Pick<StageProps, "shutter" | "onReady" | "event">) {
+  const { gl, scene, camera } = useThree();
+  const n = useRef(0);
+  useLayoutEffect(() => { n.current = 0; }, [event]);
+  useFrame(() => { if (++n.current === 3) onReady?.(event); });
   useEffect(() => {
     if (!shutter) return;
     shutter.current = (w, h) => {
@@ -157,14 +203,17 @@ const same = (a: object = {}, b: object = {}) => { const x = a as Record<string,
 export default function Stage(p: StageProps) {
   const now = useRef(p);
   useEffect(() => { now.current = p; });
-  const calls = useMemo(() => ({ onPick: (g: StageGift) => now.current.onPick?.(g), onSettled: () => now.current.onSettled?.(), onOpened: () => now.current.onOpened?.(), onReady: () => now.current.onReady?.() }), []);
+  const calls = useMemo(() => ({ onPick: (g: StageGift) => now.current.onPick?.(g), onSettled: () => now.current.onSettled?.(), onOpened: () => now.current.onOpened?.(), onReady: (e: EventId) => now.current.onReady?.(e) }), []);
   return <View {...p} {...calls} onPick={p.onPick ? calls.onPick : undefined} />;
 }
 const View = memo(function View(p: StageProps) {
   const placing = p.held?.phase === "place";
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio, 1.5));
+  const stamp = recipe(p), [warm, setWarm] = useState(""), [hidden, setHidden] = useState(() => document.hidden);
+  useEffect(() => { const f = () => setHidden(document.hidden); document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, []);
+  const run = warm === stamp && p.active !== false && !hidden;
   return (
-    <Canvas shadows="percentage" dpr={dpr} camera={{ fov: FOV, near: 0.1, far: 140, position: [0, 3, 12] }} gl={{ antialias: true, powerPreference: "high-performance" }}
+    <Canvas shadows="percentage" frameloop={run ? "always" : "never"} dpr={dpr} camera={{ fov: FOV, near: 0.1, far: 140, position: [0, 3, 12] }} gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; }} style={{ touchAction: "pan-y" }}>
       <Governor lower={() => { if (dpr <= 1) quality.twigs = 0.65; setDpr((d) => Math.min(d, Math.max(0.75, d - 0.25))); }} />
       <Rig event={p.event} design={p.design} inset={p.inset} held={p.held} />
@@ -184,16 +233,18 @@ const View = memo(function View(p: StageProps) {
       {p.held && <OnTop><HeldGift held={p.held} event={p.event} onSettled={p.onSettled} onOpened={p.onOpened} /></OnTop>}
       <Finale run={p.finale ?? 0} colors={[p.design.lights.colors[0], p.design.ornaments.colors[0]]} />
       <Shadows stamp={p} moving={placing} />
-      <Tools shutter={p.shutter} onReady={p.onReady} />
+      <Tools shutter={p.shutter} onReady={p.onReady} event={p.event} />
+      <Prewarm go={run} />
+      <Warm stamp={stamp} onWarm={setWarm} />
     </Canvas>
   );
-}, (a, b) => a.event === b.event && a.design === b.design && a.gifts === b.gifts && a.finale === b.finale && Boolean(a.onPick) === Boolean(b.onPick) && same(a.inset, b.inset) && (a.held === b.held || (Boolean(a.held) === Boolean(b.held) && same(a.held ?? {}, b.held ?? {}))));
+}, (a, b) => a.event === b.event && a.design === b.design && a.gifts === b.gifts && a.finale === b.finale && a.active === b.active && a.shutter === b.shutter && Boolean(a.onPick) === Boolean(b.onPick) && same(a.inset, b.inset) && (a.held === b.held || (Boolean(a.held) === Boolean(b.held) && same(a.held ?? {}, b.held ?? {}))));
 
 /** Drops resolution a step at a time if the device can't hold a steady frame rate. */
 function Governor({ lower }: { lower: () => void }) {
-  const s = useRef({ t: 0, n: 0 });
+  const s = useRef({ t: 0, n: 0, skip: 30 });
   useFrame((_, dt) => {
-    const c = s.current; if (dt > 0.3) return;
+    const c = s.current; if (c.skip-- > 0 || dt > 0.3) return;
     c.t += dt; c.n++;
     if (c.t > 1.5) { if (c.n / c.t < 48) lower(); c.t = 0; c.n = 0; }
   });

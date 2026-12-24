@@ -11,3 +11,4 @@
 | A second gift kept the first one's text and photo | The form wasn't cleared after sending | The form resets after each gift |
 | 3D tests took minutes | No graphics card in the test machine | The main journey runs on the picture fallback; a separate test covers 3D |
 | The site lagged on desktop | A blur behind panels was recomputed over the moving scene, shadows were redrawn every frame, and there were too many lights and needles | Removed the blur, draw shadows only on change, fewer lights, about a third fewer triangles, resolution adapts to the device, and browsers without graphics acceleration get a still picture |
+| Scenes stuttered at the start | Around 20 shaders were compiled while the opening animation was already running, and each page built a new 3D engine | One engine is shared by all pages, shaders compile in the background before the first frame, and every scene uses the same number of lights so shaders are reused |

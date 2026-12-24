@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Design } from "@/lib/design";
 import { Flames } from "./Centrepieces";
@@ -21,7 +21,7 @@ export function skyColors(d: Design) {
 }
 
 function Sky({ design }: { design: Design }) {
-  const mat = useMemo(() => new THREE.ShaderMaterial({
+  const mat = once("sky", () => new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { t: { value: 0 }, top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, stars: { value: 1 }, aurora: { value: 0 }, moon: { value: 0 }, nebula: { value: 0 } },
     vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
@@ -46,8 +46,7 @@ function Sky({ design }: { design: Design }) {
         gl_FragColor = vec4(c,1.);
         #include <colorspace_fragment>
       }`,
-  }), []);
-  useEffect(() => () => mat.dispose(), [mat]);
+  }));
   const s = skyColors(design), u = mat.uniforms;
   u.top.value.set(s.top); u.mid.value.set(s.mid); u.low.value.set(s.low);
   u.stars.value = s.stars; u.aurora.value = s.aurora; u.moon.value = s.moon; u.nebula.value = s.nebula;
@@ -99,8 +98,6 @@ function Hearth() {
     g.fillStyle = "#24302c"; g.fillRect(0, 0, 256, 256); g.strokeStyle = "rgba(196,164,104,.22)"; g.lineWidth = 2;
     for (const [x, y] of [[64, 64], [192, 192]]) { for (let k = 0; k < 6; k++) { g.save(); g.translate(x, y); g.rotate((k * Math.PI) / 3); g.beginPath(); g.ellipse(0, -26, 9, 24, 0, 0, 7); g.stroke(); g.restore(); } }
   }); t.repeat.set(9, 5); return t; });
-  const glow = useRef<THREE.PointLight>(null);
-  useFrame(({ clock }) => { if (glow.current) glow.current.intensity = 26 + Math.sin(clock.elapsedTime * 9) * 2.5 + Math.sin(clock.elapsedTime * 23) * 1.8; });
   const night = once("window", () => canvasTexture(256, 384, (g) => {
     const k = g.createLinearGradient(0, 0, 0, 384); k.addColorStop(0, "#081230"); k.addColorStop(1, "#3c5a86"); g.fillStyle = k; g.fillRect(0, 0, 256, 384);
     const r = rng(5); g.fillStyle = "#fff"; for (let i = 0; i < 90; i++) { g.globalAlpha = 0.3 + r() * 0.6; g.beginPath(); g.arc(r() * 256, r() * 384, 1 + r() * 2.2, 0, 7); g.fill(); }
@@ -118,7 +115,6 @@ function Hearth() {
         <mesh position={[0, 1.78, 0.42]} castShadow><boxGeometry args={[2.7, 0.16, 0.6]} />{timber}</mesh>
         {[0, 0.16].map((x, i) => <mesh key={x} position={[x - 0.05, 0.3 + i * 0.12, 0.42]} rotation={[0, 0.2 - i * 0.5, Math.PI / 2]}><cylinderGeometry args={[0.09, 0.1, 0.95, 10]} /><meshStandardMaterial color="#2b170c" emissive="#ff5a14" emissiveIntensity={0.6} roughness={1} /></mesh>)}
         <Flames size={0.85} points={[-0.3, -0.05, 0.22, 0.4].map((x, i) => new THREE.Vector3(x, 0.32 + (i % 2) * 0.06, 0.46))} />
-        <pointLight ref={glow} position={[0, 1, 1.3]} color="#ff8436" distance={11} decay={1.7} />
       </group>
       <group position={[2.9, 3.1, 0.08]}>
         <mesh><planeGeometry args={[1.9, 2.9]} /><meshBasicMaterial map={night} toneMapped={false} /></mesh>
@@ -181,7 +177,7 @@ function Falling({ design }: { design: Design }) {
     return g;
   }, []);
   geo.instanceCount = count;
-  const mat = useMemo(() => new THREE.ShaderMaterial({
+  const mat = once("falling", () => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { t: { value: 0 }, kind: { value: 0 }, tint: { value: new THREE.Color() }, tint2: { value: new THREE.Color() } },
     vertexShader: `attribute vec4 aSeed; uniform float t; uniform int kind; varying vec2 u; varying float s; varying float lit;
@@ -199,8 +195,8 @@ function Falling({ design }: { design: Design }) {
         gl_FragColor=vec4(c,a);
         #include <colorspace_fragment>
       }`,
-  }), []);
-  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
+  }));
+  useEffect(() => () => geo.dispose(), [geo]);
   mat.uniforms.kind.value = FALL[kind]; mat.uniforms.tint.value.set(design.tint); mat.uniforms.tint2.value.set(design.ornaments.colors[1] ?? design.lights.colors[0]);
   mat.blending = kind === "sparks" ? THREE.AdditiveBlending : THREE.NormalBlending;
   const still = reducedMotion();
@@ -282,10 +278,17 @@ function Objects({ list }: { list: Design["objects"] }) {
   );
 }
 
+/** The fireplace's light. It stays in every scene, dark when there is no fire, so the light count never changes. */
+function FireLight({ on }: { on: boolean }) {
+  const ref = useRef<THREE.PointLight>(null);
+  useFrame(({ clock: { elapsedTime: t } }) => { if (ref.current) ref.current.intensity = on ? 26 + Math.sin(t * 9) * 2.5 + Math.sin(t * 23) * 1.8 : 0; });
+  return <pointLight ref={ref} position={[-2.7, 1, -3]} color="#ff8436" intensity={0} distance={11} decay={1.7} />;
+}
+
 export function World({ design }: { design: Design }) {
   const { scene } = useThree();
   const c = skyColors(design), env = design.environment;
-  useEffect(() => { scene.fog = new THREE.Fog(shade(c.low, -0.35), 11, 34); return () => { scene.fog = null; }; }, [scene, c.low]);
+  useLayoutEffect(() => { scene.fog = new THREE.Fog(shade(c.low, -0.35), 11, 34); return () => { scene.fog = null; }; }, [scene, c.low]);
   const inside = env === "hearth";
   const far = shade(c.low, -0.45), near = shade(c.mid, -0.55);
   return (
@@ -297,6 +300,7 @@ export function World({ design }: { design: Design }) {
       {env === "dusk" && <><Horizon kind="hills" layer={1} color={far} /><Horizon kind="hills" layer={0} color={near} /><Bokeh color="#ff9db0" /></>}
       {env === "cosmos" && <Horizon kind="peaks" layer={0} color={near} />}
       {inside && <Hearth />}
+      <FireLight on={inside} />
       <Floor design={design} />
       <Falling design={design} />
       <Objects list={design.objects} />
